@@ -27,6 +27,15 @@
    code: the number of failed commands.
 3. `renderer.yml` runs both sweeps on push, pull request, by hand and every night (03:17 UTC). The
    nightly run skips the unit tests.
+   **A sweep no runner took is tried once more (2026-12-04).** GitHub had no macOS runner on
+   2026-11-30 and 2026-12-04: the job failed after 15 minutes without running a step. `sweep` now
+   reports `started` and `passed`; `sweep-retry` runs only when `sweep` never started; `verdict`
+   (Linux) makes the run red unless one of the two passed. A sweep that started and failed is not
+   tried again, so a real crash is never retried away. `sweep` itself is `continue-on-error`, so
+   it can show red in a green run: `verdict` is the job to read. Checked on a throwaway branch
+   with stand-in steps: a first sweep that died before starting gave retry, green run; one that
+   started and failed gave no retry, red run. Not checked: a real missing runner (it cannot be
+   made to happen), so whether GitHub lets `continue-on-error` cover that failure is assumed.
 4. `requirements.txt` pins the versions both venvs on the Mac hold today: numpy 2.0.2, scipy 1.13.1,
    Pillow 11.3.0 (all have wheels for Python 3.9 to 3.12).
 

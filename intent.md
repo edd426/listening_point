@@ -34,6 +34,8 @@ state and decisions stay in `STATUS.md`; the v3 history stays in `docs/V3-PLAN.m
   nightly job does; housekeeping. He did not pick the time-lapse (4) or the painterly pass (5).
 - **On the cloud look test and a failed frame** (2026-11-15): "Go ahead. And yes, let's skip the frame
   instead." The clouds are laid out as for an ordinary view; a frame that cannot be drawn is skipped.
+- **On a nightly sweep that no runner took** (2026-12-04, after the failure email): "Yes, have the
+  scheduled sweep retry once, please."
 
 ## What must not change
 
