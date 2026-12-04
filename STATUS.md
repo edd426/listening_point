@@ -13,7 +13,7 @@ and installed.
 |---|---|
 | `tomorrow-once`: the render job renders tomorrow once, from 18:00 | installed 18:40 |
 | `housekeeping`: disk guard, docs, branches, `pre-cast/`, the README pictures, the v3 release | done (see "The v3 release" below) |
-| `renderer-ci`: the renderer's tests and a sweep of random dates in CI; pinned versions | green on GitHub. The sweep also runs nightly at 03:17 UTC; a failure emails Evan |
+| `renderer-ci`: the renderer's tests and a sweep of random dates in CI; pinned versions | green on GitHub. The sweep also runs nightly at 03:17 UTC; a failure emails Evan. Since 2026-12-04 a sweep that no macOS runner took (11-30, 12-04) is tried once more and the `verdict` job decides the run (`intent/renderer-ci/spec.md`, 3) |
 | `cloud-horizon`: no whirl in the clouds | Evan's go; installed 19:42. Today's frames from 19:47 and all of tomorrow's were deleted and rendered again in the new look |
 | `skip-failed-frame`: a frame that cannot be drawn is skipped, not fatal | installed 19:42 |
 
