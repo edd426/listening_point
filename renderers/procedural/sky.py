@@ -105,7 +105,7 @@ class SkyMixin:
     def sky(self):
         W, H, hz, sa = self.W, self.H, self.hz, self.sun_alt
         alt, az, e, n, u = sky_grid(W, H, 2)
-        zen, mid, hor = keys(SKY_ZEN, sa), keys(SKY_MID, sa), keys(SKY_HOR, sa)
+        zen, mid, hor = self.tab("SKY_ZEN"), self.tab("SKY_MID"), self.tab("SKY_HOR")
         tu = sm(6, 60, alt)[..., None]
         col = mid * (1 - tu) + zen * tu
         wh = np.exp(-np.maximum(alt, 0) / 7.0)[..., None]
@@ -312,7 +312,7 @@ class SkyMixin:
         lv = self.sunv if sa > -12 else self.moonv
         ld = np.array([lv[0], -lv[1]], np.float32)
         ld /= np.linalg.norm(ld) + 1e-6
-        lc, sc = keys(CLOUD_LIT, sa), keys(CLOUD_SHADE, sa)
+        lc, sc = self.tab("CLOUD_LIT"), self.tab("CLOUD_SHADE")
         lc = lc + np.array([46, 52, 70], np.float32) * self.moon_sky
         wet = max(self.wx.rain, self.wx.snow, self.wx.drizzle * 0.6)
         hm = (np.exp(-alt / 9) * 0.55)[..., None]
@@ -360,8 +360,9 @@ class SkyMixin:
                 if warm > 0:  # and the thin edges toward it glow
                     cc += (lining * (1 - dens) * warm * 0.7)[..., None] * lci
             cc = cc * (1 - hm) + self.hor_col * hm
-            if name == "high":   # thin ice cloud: barely there at night unless the moon lights it
-                op = op * (1 - 0.8 * self.night * (1 - min(1.0, 2 * self.moon_sky)))
+            if name == "high":   # thin ice cloud: all but gone at night unless the moon lights it (what little
+                # showed in the dark was its grain alone, as even ripples across the whole sky)
+                op = op * (1 - 0.95 * self.night * (1 - min(1.0, 2 * self.moon_sky)))
             al = (dens * op)[..., None]
             acc_c = acc_c * (1 - al) + cc * al
             acc_a = acc_a * (1 - al) + al

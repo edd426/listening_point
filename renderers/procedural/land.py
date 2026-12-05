@@ -17,6 +17,7 @@ COURSE_TOP = (0.0, 0.37, 0.67, 0.9, 1.0)     # the top of a wall built to 0..4 c
 # distracting): the tufts' light tips against their dark feet, the shade between them, the blades' lean.
 TUFT_SHOW = 0.55
 TUFT_LIFT = 1.10
+GRAZE = 0.30         # a low sun's light on the standing grass, as a share of what a face turned to it would get
 
 
 def enc(n):
@@ -307,6 +308,12 @@ class LandMixin:
             N.poly(high, n)
 
     # -------------------------------------------------------------- hill --
+    def grass_graze(self):
+        """How much of a low sun's light the standing grass takes (land.hill): GRAZE of it in the sun's last
+        degrees, none from 22 degrees up, where the level ground's own share is enough; none in the
+        reference frames."""
+        return 0.0 if self.reference else GRAZE * self.sun_str * sm(22, 6, self.sun_alt)
+
     def hill(self):
         W, H, s = self.W, self.H, self.s
         se, wx = self.season, self.wx
@@ -565,6 +572,7 @@ class LandMixin:
         soil_c = np.array([150, 128, 98], np.float32) * 0.97
         worn_c = np.array([126, 124, 84], np.float32)
         frost_c = np.array([200, 210, 218], np.float32)
+        graze = self.grass_graze()
         step = 96
         for r0 in range(0, hh, step):
             r1 = min(hh, r0 + step)
@@ -662,6 +670,13 @@ class LandMixin:
             oa[:, :xw] *= 1 - 0.45 * WAO[sl] * (1 - wal[..., 0])
             amb[:, :xk] *= 1 + wk * (oa - 1) * (1 - 0.8 * buried)
             L = self.light(nrm, shade, amb)
+            if graze > 0:
+                # a low sun on the grass: level ground gets next to none of it, but the blades stand up into it
+                # and glow, most at their tips; not the bare path, the shingle, or anything in shadow
+                gw = np.zeros(shade.shape, np.float32)
+                gw[:, :xk] = wk * (1 - 0.6 * p0) * (0.7 + 0.5 * t0 * f["tip"]) * (1 - buried)
+                gw *= (1 - shade) * (1 - beach) * (1 - oal[..., 0])
+                L = L + (graze * gw)[..., None] * self.sun_col
             if self.pools:
                 X = np.arange(x1, dtype=np.float32)[None, :] + 0.5
                 L = L + self.local(X, Yg, ground=True)

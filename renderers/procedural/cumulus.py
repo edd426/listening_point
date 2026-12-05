@@ -461,8 +461,8 @@ def lights(fr):
     ds = sm(-0.6, 0.6, sac) * (0.35 + 0.65 * getattr(fr, "sun_through_layers", 1.0))   # less behind higher cloud
     dm = 0.75 * fr.moon_sky * sm(-2, 8, fr.moon_alt) * (1 - ds)
     sunc = keys(CLOUD_SUN, sac) * WARM
-    moonc = keys(CLOUD_LIT, sa) + np.array([46, 52, 70], np.float32) * fr.moon_sky
-    skyc = keys(CLOUD_SHADE, sa) * 0.66 + keys(SKY_MID, sa) * 0.24 + keys(SKY_ZEN, sa) * 0.06
+    moonc = fr.tab("CLOUD_LIT") + np.array([46, 52, 70], np.float32) * fr.moon_sky
+    skyc = fr.tab("CLOUD_SHADE") * 0.66 + fr.tab("SKY_MID") * 0.24 + fr.tab("SKY_ZEN") * 0.06
     return ds, sunc, dm, moonc, skyc
 
 
@@ -629,7 +629,7 @@ def shafts(fr, pop, reg, grid, k):
     if A.max() < 0.01:
         return None
     sa = fr.sun_alt
-    col = keys(CLOUD_SHADE, sa) * 0.78 * (1 - 0.25 * reg.dark)
+    col = fr.tab("CLOUD_SHADE") * 0.78 * (1 - 0.25 * reg.dark)
     hm = (0.5 * np.exp(-alt / 4))[..., None]
     col = col * (1 - hm) + fr.hor_col * hm
     return col, A

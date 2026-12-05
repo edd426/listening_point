@@ -15,13 +15,13 @@ FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 
 # ---------------------------------------------------------------- palettes ---
 # (sun altitude in degrees, colour)
-SKY_ZEN = [(-90, (4, 6, 14)), (-18, (5, 7, 18)), (-12, (9, 13, 34)), (-8, (18, 26, 62)),
+SKY_ZEN = [(-90, (5, 8, 20)), (-18, (6, 9, 22)), (-12, (9, 13, 34)), (-8, (18, 26, 62)),
            (-4, (34, 50, 104)), (0, (50, 78, 138)), (4, (62, 104, 172)), (10, (56, 114, 192)),
            (25, (46, 110, 198)), (45, (40, 104, 198))]
-SKY_MID = [(-90, (6, 9, 22)), (-18, (8, 12, 28)), (-12, (17, 23, 54)), (-8, (38, 46, 94)),
+SKY_MID = [(-90, (11, 16, 36)), (-18, (12, 17, 38)), (-12, (19, 26, 58)), (-8, (38, 46, 94)),
            (-4, (78, 88, 148)), (0, (118, 128, 172)), (4, (140, 168, 208)), (10, (128, 178, 222)),
            (25, (108, 168, 228)), (45, (98, 162, 228))]
-SKY_HOR = [(-90, (10, 14, 30)), (-18, (16, 22, 42)), (-12, (36, 40, 74)), (-8, (80, 70, 108)),
+SKY_HOR = [(-90, (24, 32, 56)), (-18, (26, 34, 58)), (-12, (42, 46, 82)), (-8, (80, 70, 108)),
            (-4, (150, 110, 124)), (0, (200, 150, 132)), (4, (225, 190, 160)), (10, (222, 212, 198)),
            (25, (192, 214, 232)), (45, (186, 210, 232))]
 GLOW_COL = [(-12, (80, 50, 80)), (-6, (190, 90, 70)), (-1, (255, 120, 60)), (3, (255, 165, 95)),
@@ -29,16 +29,41 @@ GLOW_COL = [(-12, (80, 50, 80)), (-6, (190, 90, 70)), (-1, (255, 120, 60)), (3, 
 SUN_DISK = [(-1, (255, 140, 70)), (3, (255, 185, 115)), (10, (255, 232, 195)), (30, (255, 252, 244))]
 SUN_COL = [(-3, (.95, .40, .21)), (2, (.95, .55, .32)), (8, (.92, .72, .52)), (20, (.88, .81, .70)),
            (40, (.86, .83, .79))]
-AMB = [(-90, (.06, .075, .13)), (-18, (.065, .08, .14)), (-10, (.10, .11, .18)), (-4, (.19, .17, .25)),
-       (0, (.30, .27, .33)), (6, (.38, .38, .44)), (15, (.43, .46, .54)), (40, (.46, .50, .58))]
-CLOUD_LIT = [(-18, (34, 40, 60)), (-10, (62, 56, 84)), (-5, (196, 104, 112)), (-1, (255, 138, 90)),
+# The sky's light on the land. From a low sun down into the night it falls far less than the light itself
+# does: the eye adapts, and a painter keeps the land readable under a bright sky. So the land never gets much
+# darker than it is in the blue hour (tone() lifts the dark frame a little more), and the night is told by its
+# colour, its flat light and the lamps instead (intent/night-light). REFERENCE_TABLES holds what a camera saw.
+AMB = [(-90, (.165, .198, .314)), (-18, (.165, .198, .314)), (-14, (.169, .201, .315)), (-10, (.174, .201, .313)),
+       (-8, (.200, .223, .339)), (-6, (.268, .283, .410)), (-4, (.350, .350, .472)), (-2, (.385, .363, .454)),
+       (0, (.400, .370, .437)), (3, (.385, .367, .422)), (6, (.400, .400, .456)), (15, (.43, .46, .54)),
+       (40, (.46, .50, .58))]
+CLOUD_LIT = [(-18, (40, 47, 70)), (-10, (62, 56, 84)), (-5, (196, 104, 112)), (-1, (255, 138, 90)),
              (3, (255, 180, 130)), (8, (255, 224, 198)), (20, (250, 250, 252)), (45, (255, 255, 255))]
 # direct sunlight on cloud, by the sun's altitude as the cloud sees it (a cloud sees the sun set later
 # than we do): white high up, deepening through gold and orange to red as the sun sets on it
 CLOUD_SUN = [(-1.0, (255, 84, 62)), (0, (255, 108, 70)), (1.5, (255, 140, 86)), (4, (255, 180, 124)),
              (8, (255, 218, 182)), (16, (255, 244, 232)), (30, (255, 255, 255))]
-CLOUD_SHADE = [(-18, (12, 15, 26)), (-10, (26, 26, 44)), (-5, (78, 58, 88)), (0, (136, 96, 116)),
+CLOUD_SHADE = [(-18, (22, 27, 44)), (-10, (30, 31, 52)), (-5, (78, 58, 88)), (0, (136, 96, 116)),
                (5, (166, 146, 156)), (15, (186, 194, 208)), (45, (196, 204, 218))]
+# The same tables as they were before the night was lifted (2026-12): the shore kit's reference frames keep them,
+# so that the reference set keeps its bytes (FrameBase.tab).
+REFERENCE_TABLES = dict(
+    SKY_ZEN=[(-90, (4, 6, 14)), (-18, (5, 7, 18)), (-12, (9, 13, 34)), (-8, (18, 26, 62)),
+             (-4, (34, 50, 104)), (0, (50, 78, 138)), (4, (62, 104, 172)), (10, (56, 114, 192)),
+             (25, (46, 110, 198)), (45, (40, 104, 198))],
+    SKY_MID=[(-90, (6, 9, 22)), (-18, (8, 12, 28)), (-12, (17, 23, 54)), (-8, (38, 46, 94)),
+             (-4, (78, 88, 148)), (0, (118, 128, 172)), (4, (140, 168, 208)), (10, (128, 178, 222)),
+             (25, (108, 168, 228)), (45, (98, 162, 228))],
+    SKY_HOR=[(-90, (10, 14, 30)), (-18, (16, 22, 42)), (-12, (36, 40, 74)), (-8, (80, 70, 108)),
+             (-4, (150, 110, 124)), (0, (200, 150, 132)), (4, (225, 190, 160)), (10, (222, 212, 198)),
+             (25, (192, 214, 232)), (45, (186, 210, 232))],
+    AMB=[(-90, (.06, .075, .13)), (-18, (.065, .08, .14)), (-10, (.10, .11, .18)), (-4, (.19, .17, .25)),
+         (0, (.30, .27, .33)), (6, (.38, .38, .44)), (15, (.43, .46, .54)), (40, (.46, .50, .58))],
+    CLOUD_LIT=[(-18, (34, 40, 60)), (-10, (62, 56, 84)), (-5, (196, 104, 112)), (-1, (255, 138, 90)),
+               (3, (255, 180, 130)), (8, (255, 224, 198)), (20, (250, 250, 252)), (45, (255, 255, 255))],
+    CLOUD_SHADE=[(-18, (12, 15, 26)), (-10, (26, 26, 44)), (-5, (78, 58, 88)), (0, (136, 96, 116)),
+                 (5, (166, 146, 156)), (15, (186, 194, 208)), (45, (196, 204, 218))])
+MOON_ADAPT = 0.35    # how much of the night's lifted sky light a full moon high in a clear sky takes back
 MOON_COL = np.array([.60, .70, 1.0], np.float32)
 WATER = np.array([18, 54, 76], np.float32)
 WARM = np.array([1.0, .72, .42], np.float32)
@@ -281,22 +306,28 @@ class FrameBase:
         self.overcast = cov
         self.sun_str = sm(-2.5, 6, sa) * self.sun_vis
         self.sun_col = keys(SUN_COL, sa)
-        amb = keys(AMB, sa)
+        amb = self.tab("AMB")
         grey = amb.mean()
-        self.amb = (amb * (1 - 0.6 * cov) + grey * 0.6 * cov) * (1 - 0.15 * cov) * (1 - 0.25 * max(wx.rain, wx.snow))
         self.night = sm(-3, -10, sa)
+        # cloud and rain take light from the day; the night under them is no darker than a clear one to an eye
+        # that has adapted (the reference frames have no night under cloud)
+        dim = 1.0 if self.reference else 1 - 0.8 * self.night
+        self.amb = (amb * (1 - 0.6 * cov) + grey * 0.6 * cov) * (1 - 0.15 * cov * dim) * (1 - 0.25 * max(wx.rain, wx.snow) * dim)
         self.dark = sm(-8, -15, sa)
         # moonlight follows the phase law: a half moon gives about a tenth of the full moon's light
         phase = math.degrees(math.acos(max(-1.0, min(1.0, 2 * self.moon_frac - 1))))
         self.moon_bright = 10 ** (-0.4 * (0.026 * phase + 4e-9 * phase ** 4))
         self.moon_str = 0.30 * sm(0, 12, self.moon_alt) * sm(-3, -12, sa) * self.moon_bright * (1 - 0.85 * cov)
+        if not self.reference:
+            # under a bright moon the eye adapts less: the sky's share of the night's light gives way to the moon's
+            self.amb = self.amb * (1 - MOON_ADAPT * self.moon_str / 0.30)
         self.lights_on = sm(2, -4, sa)
         self.bounce = np.array([0.30, 0.34, 0.22], np.float32) * (self.sun_col * self.sun_str * 0.9 + MOON_COL * self.moon_str * 0.5)
         # the observer works clear nights and keeps ordinary hours otherwise
         self.clear_night = self.overcast < 0.45 and wx.fog < 0.25 and wx.rain < 0.05 and wx.snow < 0.05 and wx.drizzle < 0.1
         self.observing = sa < -9 and self.clear_night
         self.windows_lit = self.lights_on * (1.0 if (self.observing or day.events.awake(self.t)) else 0.0)
-        self.hor_col = keys(SKY_HOR, sa)
+        self.hor_col = self.tab("SKY_HOR")
         self.emitters = []   # (x, y, colour, strength, water_y) for reflections on the sea
         # ground-level light pools at night: (source x, y, ground y, colour, radius, strength)
         self.pools = []
@@ -316,6 +347,12 @@ class FrameBase:
                 self.shore_pools()          # lamplight from the shore's objects (shore.py)
         self._edge = hill_edge()
         self.lamp_pos = (LAMP[0] * self.W, LAMP[1] * self.H - LAMP[2] * s - 15 * s)
+
+    def tab(self, name, lift=0.0):
+        """A light table (SKY_HOR, AMB, ...) at this minute's sun, or as seen from where the sun stands `lift`
+        degrees higher: the reference frames keep the tables they were made with (REFERENCE_TABLES)."""
+        t = REFERENCE_TABLES[name] if self.reference and name in REFERENCE_TABLES else globals()[name]
+        return keys(t, self.sun_alt + lift)
 
     def edge(self, xn):
         return np.interp(xn, *self._edge)
