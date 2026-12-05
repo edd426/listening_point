@@ -1,7 +1,35 @@
 # Status
 
-_Last updated 2026-11-15 (the render job renders tomorrow once; renderer CI; housekeeping; a cloud change
-waiting for Evan's look: see "2026-11-15" below). What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
+_Last updated 2026-12-05 (four look changes built on `look/light`, waiting for Evan's go: see "2026-12-05"
+below). What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
+
+## 2026-12-05: four look changes waiting for Evan's go (branch `look/light`, not installed)
+
+Evan, on Claude's list of 2026-12-04: "go ahead with each of these. 3 has especially been an issue. I
+usually can't make anything out at night." Built in the worktree `.claude/worktrees/light`, one commit a
+change, so any one can be dropped (`git revert`). `main` and the installed copy are untouched. The root
+`intent.md` entry and each change's intent are on the branch.
+
+| Change (commit) | What | Look test |
+|---|---|---|
+| `night-light` (`abc5448`) | The land stays readable from a low sun into the night (level grey ground shown at 38-40 of 255, was 27 falling to 17); a paler horizon at night; no cirrus ripples in a moonless sky | `out/look/night/` |
+| `dusk-light` (`4f28ebc`) | The sky lies across quiet water at dusk; a low sun lights the standing grass | `out/look/dusk/` |
+| `sheep-backs` (`7f26157`) | The fleece shaded in level bands (the sheep read as tables under a low sun behind them); tapered legs | `out/look/sheep/` |
+| `time-slice` (`38796b6`) | `tools/time_slice.py`: a day in one picture, for the README | `out/look/time-slice/` |
+
+- The shore kit's reference frames keep their old light (`core.REFERENCE_TABLES`), so r3 keeps its digest.
+- Tests on the branch (`intent/night-light/plan.md`, Results): 188 unit tests, `test_shore_reference.py`
+  4/4, the sweep 20 of 20, `test_shore_render.py` 7/7 with `LP_BASELINE=look/light` (against `main` its
+  byte-for-byte test fails until the merge, as any look change's does; expect that in CI on a push of
+  the branch). Not pushed.
+- Seen while testing, not changed: the flock lying down at night reads as pale flat stones now that the
+  field can be seen.
+- Each look folder has a `README.md` (what to look at, how to make it again) and a `render.sh`.
+- **On his go** (per change; `intent/night-light/plan.md`, step 5): merge, `tools/install.sh`, delete
+  today's and tomorrow's frames so they render again in the new look, push and check CI. The README's
+  pictures and the time-slice picture want making again after that.
+- **If he wants the night lighter or darker:** `core.AMB` below -4 degrees is the one dial;
+  `out/look/night/levels-*.jpg` shows one step up.
 
 ## 2026-11-15: five changes Evan asked for
 
