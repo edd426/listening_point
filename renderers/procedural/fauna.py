@@ -377,6 +377,7 @@ class FaunaMixin:
         lv = self.sunv if self.sun_alt > -3 else self.moonv
         rim_n = normalize([lv[0] * 0.8, lv[1] * 0.8 + 0.25, 0.45])
         b, t, u = (self.lit(fleece, n, x, y) for n in ((0, 0.5, 0.87), (0, -0.2, 0.98), (0, 0.8, -0.25)))
+        t = np.maximum(t, b)     # wool on the back is never the darker: a low sun in front lights the flank as much
         m_ = 0.5 * (b + t)
         rim = self.lit(fleece, rim_n, x, y)
         fb, ft, _, _ = self.tones((50, 44, 42), x, y)
@@ -388,9 +389,11 @@ class FaunaMixin:
             a_, b_ = 0.6 * bw, 0.31 * bw
             cy = 0.27 if lying else 0.25 + b_
             ox, oy = self.rim_off(sp.f, 0.06)
-            if not lying:                                    # thin legs, the far pair darker
+            if not lying:                                    # legs that taper to the hoof, the far pair darker
                 for lx, far in ((0.44, True), (-0.36, True), (0.36, False), (-0.44, False)):
-                    sp.limb([(lx, cy - b_ + 0.06), (lx + 0.015, 0.0)], 0.046, legc * (0.7 if far else 1.0), edge=False)
+                    lc_ = legc * (0.7 if far else 1.0)
+                    sp.bushy([(lx - 0.01, cy - b_ + 0.1), (lx, 0.15), (lx + 0.012, 0.03)], [0.045, 0.027, 0.02], lc_, edge=False)
+                    sp.poly([(lx - 0.012, 0.035), (lx + 0.04, 0.035), (lx + 0.046, 0.0), (lx - 0.012, 0.0)], lc_ * 0.55, edge=False)
             # the fleece: a woolly barrel, scalloped along its back, lit on the side the light comes from
             xs = np.linspace(-0.47, 0.43, 7) * bw
             bumps = [(xx, cy + b_ * (0.84 - 0.25 * (abs(xx) / a_) ** 3), (0.085 + 0.02 * r.random()) * bw) for xx in xs]
@@ -400,13 +403,10 @@ class FaunaMixin:
             for bx_, by_, rr in bumps[:9]:
                 sp.ell(bx_ + ox, by_ + oy, rr, rr * 0.88, rim)
             # lit from above: the back and its scallops in the light, shading down to the belly
-            sp.blob(0.0, cy, a_, b_, b, p=2.2)
+            sp.blob(0.0, cy, a_, b_, 0.5 * (u + b), p=2.2)
             for k, (bx_, by_, rr) in enumerate(bumps):
-                sp.ell(bx_, by_, rr, rr * 0.88, t if k < 7 else m_ if k < 9 else b)
-            sp.blob(0.0, cy + 0.05 * bw, a_ * 0.98, b_ * 0.86, 0.67 * b + 0.33 * t, edge=False, p=2.4)
-            sp.blob(0.0, cy + 0.1 * bw, a_ * 0.92, b_ * 0.68, 0.33 * b + 0.67 * t, edge=False, p=2.3)
-            sp.blob(0.0, cy + 0.16 * bw, a_ * 0.8, b_ * 0.48, t, edge=False, p=2.2)
-            sp.blob(0.0, cy - 0.22 * bw, a_ * 0.8, b_ * 0.22, 0.5 * (u + b), edge=False, p=2.2)
+                sp.ell(bx_, by_, rr, rr * 0.88, t if k < 7 else m_ if k < 9 else 0.5 * (u + b))
+            self.sheep_bands(sp, r, 0.0, cy, a_, b_, 2.2, b, t)
             self.sheep_curls(sp, r, 0.0, cy, a_, b_, b, m_)
             # the neck and head, in front of the fleece
             hk = 1.25            # the head a little larger than life, so it reads
@@ -438,14 +438,11 @@ class FaunaMixin:
                     sp.poly([(e * 0.05, cy + 0.34), (e * 0.2, cy + 0.33), (e * 0.2, cy + 0.3), (e * 0.05, cy + 0.3)], fb * 0.8)
                 sp.ell(0.0, cy + 0.32, 0.08, 0.07, fb)
             sp.blob(ox, cy + oy, a_, b_, rim, p=2.2)
-            sp.blob(0.0, cy, a_, b_, b, p=2.2)
+            sp.blob(0.0, cy, a_, b_, 0.5 * (u + b), p=2.2)
             for xx in np.linspace(-0.26, 0.26, 4) * bw:
                 rr = (0.09 + 0.02 * r.random()) * bw
                 sp.ell(xx, cy + b_ * 0.82, rr, rr * 0.85, t)
-            sp.blob(0.0, cy + 0.05 * bw, a_ * 0.97, b_ * 0.86, 0.67 * b + 0.33 * t, edge=False, p=2.4)
-            sp.blob(0.0, cy + 0.1 * bw, a_ * 0.9, b_ * 0.68, 0.33 * b + 0.67 * t, edge=False, p=2.3)
-            sp.blob(0.0, cy + 0.16 * bw, a_ * 0.76, b_ * 0.48, t, edge=False, p=2.2)
-            sp.blob(0.0, cy - 0.22 * bw, a_ * 0.78, b_ * 0.22, 0.5 * (u + b), edge=False)
+            self.sheep_bands(sp, r, 0.0, cy, a_, b_, 2.2, b, t)
             self.sheep_curls(sp, r, 0.0, cy, a_, b_, b, m_)
             if front:                                        # its face toward you, the ears out sideways
                 dy = -0.36 if grazing else 0.0
@@ -457,6 +454,26 @@ class FaunaMixin:
                 sp.ell(0.0, cy + 0.24 + dy, 0.085, 0.045, b, edge=False)     # the wool on its poll
             else:
                 sp.ell(0.0, cy - 0.04, 0.04, 0.08, 0.5 * (b + m_), edge=False)        # its tail
+
+    def sheep_bands(self, sp, r, cx, cy, rx, ry, p, b, t):
+        """The light down a fleece: its flank (b) from the belly up, then two steps to the tone of its back (t).
+        Each tone fills the body above a level line, as light from above falls on a barrel seen from the
+        side, and its lower edge hangs in locks of wool. (Tones nested as ellipses inside the outline, as
+        they were, drew a flat plate with a rim: a low sun behind the flock made tables of the sheep.)"""
+        for level, col in ((-0.5, b), (-0.02, 0.67 * b + 0.33 * t), (0.32, 0.33 * b + 0.67 * t), (0.6, t)):
+            s0 = math.copysign(abs(level) ** (p / 2), level)
+            t0 = math.asin(s0)
+            th = np.linspace(t0, math.pi - t0, 18)
+            c, s_ = np.cos(th), np.sin(th)
+            k = 0.975                                        # just inside the outline, which keeps its edge
+            arc = list(zip(cx + k * rx * np.sign(c) * np.abs(c) ** (2 / p), cy + k * ry * np.sign(s_) * np.abs(s_) ** (2 / p)))
+            (xl, yl), (xr, _) = arc[-1], arc[0]
+            n = max(3, int(round((xr - xl) / 0.17)))
+            uu = np.linspace(0, 1, 6 * n + 1)[1:-1]
+            ph = r.uniform(0, 0.5)
+            hang = 0.11 * ry * np.abs(np.sin(math.pi * (n * uu + ph))) * np.sin(math.pi * uu) ** 0.5
+            locks = list(zip(xl + (xr - xl) * uu, yl - hang))
+            sp.poly(arc + locks, col, edge=False)
 
     def sheep_curls(self, sp, r, cx, cy, rx, ry, b, m_):
         """Curls of wool drawn into the fleece: short arcs a shade darker, for whoever looks closely."""
@@ -488,6 +505,7 @@ class FaunaMixin:
         rim_n = normalize([lv[0] * 0.8, lv[1] * 0.8 + 0.25, 0.45])
         coat = np.array((246, 243, 234), np.float32)
         b, t, u = (self.lit(coat, n, x, y) for n in ((0, 0.5, 0.87), (0, -0.2, 0.98), (0, 0.8, -0.25)))
+        t = np.maximum(t, b)     # as the ewes' (draw_sheep)
         m_ = 0.5 * (b + t)
         rim = self.lit(coat, rim_n, x, y)
         fb, ft, _, _ = self.tones((46, 40, 38), x, y)
@@ -518,13 +536,11 @@ class FaunaMixin:
             sp.limb([(0.2 * q, 0.06), (0.36 * q, 0.025)], 0.05, legc * 0.85, edge=False)
         # the coat: a small woolly barrel, its back in the light
         sp.blob(ox, cy + oy, a_, b_, rim, p=2.2)
-        sp.blob(0.0, cy, a_, b_, b, p=2.2)
+        sp.blob(0.0, cy, a_, b_, 0.5 * (u + b), p=2.2)
         for xx in np.linspace(-0.4, 0.36, 5) * q:
             rr = 0.07 * q
             sp.ell(xx, cy + b_ * (0.82 - 0.25 * (abs(xx) / a_) ** 3), rr, rr * 0.85, t)
-        sp.blob(0.0, cy + 0.04, a_ * 0.97, b_ * 0.82, 0.6 * b + 0.4 * t, edge=False, p=2.4)
-        sp.blob(0.0, cy + 0.09, a_ * 0.82, b_ * 0.5, t, edge=False, p=2.2)
-        sp.blob(0.0, cy - 0.19 * q, a_ * 0.78, b_ * 0.24, 0.5 * (u + b), edge=False, p=2.2)
+        self.sheep_bands(sp, r, 0.0, cy, a_, b_, 2.2, b, t)
         c = 0.6 * m_ + 0.4 * b
         for _ in range(6):                           # tight curls
             px, py, w = r.uniform(-0.7, 0.7) * a_, cy + r.uniform(-0.3, 0.6) * b_, r.uniform(0.025, 0.04)
