@@ -1,14 +1,14 @@
 # Status
 
-_Last updated 2026-12-05 (four look changes built on `look/light`, waiting for Evan's go: see "2026-12-05"
-below). What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
+_Last updated 2026-12-05 (four look changes merged and installed: the night can be read, dusk on the water,
+sheep, a day in one picture; see "2026-12-05" below). What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
 
-## 2026-12-05: four look changes waiting for Evan's go (branch `look/light`, not installed)
+## 2026-12-05: four look changes, merged and installed (Evan's go on each)
 
 Evan, on Claude's list of 2026-12-04: "go ahead with each of these. 3 has especially been an issue. I
-usually can't make anything out at night." Built in the worktree `.claude/worktrees/light`, one commit a
-change, so any one can be dropped (`git revert`). `main` and the installed copy are untouched. The root
-`intent.md` entry and each change's intent are on the branch.
+usually can't make anything out at night." Built on `look/light`, one commit a
+change, so any one can be dropped (`git revert`); merged as `171c848`, the worktree and branch removed.
+Each change's intent is under `intent/<change>/`.
 
 | Change (commit) | What | Look test |
 |---|---|---|
@@ -18,20 +18,30 @@ change, so any one can be dropped (`git revert`). `main` and the installed copy 
 | `time-slice` (`38796b6`) | `tools/time_slice.py`: a day in one picture, for the README | `out/look/time-slice/` |
 
 - The shore kit's reference frames keep their old light (`core.REFERENCE_TABLES`), so r3 keeps its digest.
-- Tests on the branch (`intent/night-light/plan.md`, Results): 188 unit tests, `test_shore_reference.py`
-  4/4, the sweep 20 of 20, `test_shore_render.py` 7/7 with `LP_BASELINE=look/light` (against `main` its
-  byte-for-byte test fails until the merge, as any look change's does; expect that in CI on a push of
-  the branch). Not pushed.
+- Tests before the merge (`intent/night-light/plan.md`, Results): 188 unit tests, `test_shore_reference.py`
+  4/4, the sweep 20 of 20, `test_shore_render.py` 7/7 against the branch itself.
+- **Evan's go, 2026-12-05.** Night: "It right as it is" (on the before / after / brighter frames; the
+  brighter level was not taken). Dusk: "I think I like the after photo for Dusk slightly better." Sheep:
+  "I like the sheep". Time-slice: "Go with smooth for the README. make all the changes, please".
+  `core.AMB` below -4 degrees is the one dial if he ever wants the night lighter or darker.
+- **Installed 15:46** (`tools/install.sh`). Today's 493 frames from 15:47 on were deleted and rendered
+  again in the new look; tomorrow's had not been made yet. The Mac was on battery at 48%, under the
+  render job's half-charge rule, so that render was started by hand
+  (`nightly.py --root ... --force --jobs 1`, nice 10).
 - Seen while testing, not changed: the flock lying down at night reads as pale flat stones now that the
-  field can be seen.
+  field can be seen; shorn sheep under a low July sun are an even beige with little shading.
 - Each look folder has a `README.md` (what to look at, how to make it again) and a `render.sh`.
-- **On his go** (per change; `intent/night-light/plan.md`, step 5): merge, `tools/install.sh`, delete
-  today's and tomorrow's frames so they render again in the new look, push and check CI. The README's
-  pictures and the time-slice picture want making again after that.
-- **Night: Evan's go, 2026-12-05** ("It right as it is", on the before / after / brighter frames): the
-  level on the branch stands, not the brighter one. Not installed yet: he asked to see the dusk, sheep and
-  time-slice tests first ("I missed those"), and one install serves all that he passes.
-  `core.AMB` below -4 degrees is the one dial if he ever wants it lighter or darker.
+- **The README's pictures were made again** in the new look, the same day and recipe as the v3 release
+  (2026-11-18, the frozen forecast in `out/look/release/cache/`, no shore): `docs/hero-14h.jpg`,
+  `hero-19h.jpg`, `contact-sheet.jpg`; the 24 frames are in `out/look/readme/day-2026-11-18/`.
+  New: `docs/day-slice.jpg`, the smooth time-slice Evan chose, 05:00 to 19:00. It is that date with
+  `--weather fair`, not the forecast: the forecast's morning is fog and washes the left third of the
+  picture white (both are in `out/look/time-slice/`, `readme-2026-11-18-*`). To make it again:
+  `listening_point.py OUT --date 2026-11-18 --minutes 300-1139 --scale 0.5 --quality 90 --weather fair --jobs 1`
+  (about 12 minutes), then `tools/time_slice.py OUT docs/day-slice.jpg --from 05:00 --to 19:00 --quality 90`.
+- Seen in the time-slice, not changed: a sheep that walks during the day smears into a streak, and
+  things whose shadows sweep the grass leave upright stripes.
+- **Not done:** a new release. The `v3.0` HEIC on GitHub is in the old look.
 
 ## 2026-11-15: five changes Evan asked for
 

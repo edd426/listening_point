@@ -11,6 +11,8 @@ seasons; and the tower clock tells the time to the minute.
 
 ![The same evening at 19:00](docs/hero-19h.jpg)
 
+![One day in one picture: 05:00 at the left edge, 19:00 at the right. The same date in fair weather](docs/day-slice.jpg)
+
 ## The scene
 
 A small stone observatory on a headland above a bay, with a tree, a bench for two, a lamp, a pier,
@@ -119,6 +121,12 @@ WEATHER=fair ./build.sh          # fair weather (also: synthetic, offline)
 
 The hourly HEIC (`out/The Listening Point <date>.heic`) works as an ordinary dynamic wallpaper on any
 Mac, without the helper: it changes on the hour.
+
+A day in one picture, with time running from left to right, from any day's frames:
+
+```sh
+./venv/bin/python tools/time_slice.py out/days/2026-12-21 day.jpg --from 05:00 --to 19:00
+```
 
 ## How it's made
 
