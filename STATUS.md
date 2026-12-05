@@ -36,7 +36,8 @@ Each change's intent is under `intent/<change>/`.
   `hero-19h.jpg`, `contact-sheet.jpg`; the 24 frames are in `out/look/readme/day-2026-11-18/`.
   New: `docs/day-slice.jpg`, the smooth time-slice Evan chose, 05:00 to 19:00. It is that date with
   `--weather fair`, not the forecast: the forecast's morning is fog and washes the left third of the
-  picture white (both are in `out/look/time-slice/`, `readme-2026-11-18-*`). To make it again:
+  picture white (both are in `out/look/time-slice/`, `readme-2026-11-18-*`). Evan, seeing both: "I like
+  the day-slice image more than the forecast-smooth image." To make it again:
   `listening_point.py OUT --date 2026-11-18 --minutes 300-1139 --scale 0.5 --quality 90 --weather fair --jobs 1`
   (about 12 minutes), then `tools/time_slice.py OUT docs/day-slice.jpg --from 05:00 --to 19:00 --quality 90`.
 - Seen in the time-slice, not changed: a sheep that walks during the day smears into a streak, and
