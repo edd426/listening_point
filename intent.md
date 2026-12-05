@@ -37,6 +37,12 @@ state and decisions stay in `STATUS.md`; the v3 history stays in `docs/V3-PLAN.m
 - **On a nightly sweep that no runner took** (2026-12-04, after the failure email): "Yes, have the
   scheduled sweep retry once, please."
 
+- **To see the place at night.** On Claude's five suggestions for the look (2026-12-04: the sky further
+  across the water at dusk, the land in the colour of the hour, the night, the sheep at noon, a
+  time-slice still): "go ahead with each of these. 3 has especially been an issue. I usually can't make
+  anything out at night." (2026-12-05; `intent/night-light/`, `intent/dusk-light/`,
+  `intent/sheep-backs/`, `intent/time-slice/`)
+
 ## What must not change
 
 - **The layout:** tower left of centre, tree, bench, lamp, pier bottom right, island on the horizon.

@@ -890,13 +890,13 @@ class HillsideMixin:
         W, H = self.W, self.H
         sa = self.sun_alt
         a = np.maximum((Yg - VH * H) / (VH * H) * ALT_TOP, 0.5)           # degrees below the horizon
-        zen, mid, hor = keys(SKY_ZEN, sa), keys(SKY_MID, sa), keys(SKY_HOR, sa)
+        zen, mid, hor = self.tab("SKY_ZEN"), self.tab("SKY_MID"), self.tab("SKY_HOR")
         tu = sm(6, 60, a)[..., None]
         sky = mid * (1 - tu) + zen * tu
         wh = np.exp(-a / 7.0)[..., None]
         sky = sky * (1 - wh) + hor * wh
         ov = self.overcast
-        sky = sky * (1 - ov) + keys(CLOUD_SHADE, sa) * 1.05 * ov
+        sky = sky * (1 - ov) + self.tab("CLOUD_SHADE") * 1.05 * ov
         vis = sm(-14, -1, sa)
         if vis > 0:                      # the sun's glow, seen in the water
             az = np.radians(180 + ((np.arange(xw, dtype=np.float32) + 0.5) / W - 0.5) * AZ_SPAN)[None, :]

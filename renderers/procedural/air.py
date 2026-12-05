@@ -181,7 +181,7 @@ class AirMixin:
         a = al[yy, xx][:, None]
         Y, X = yy + Y0, xx + X0
         sa = self.sun_alt + 2.0      # ten kilometres up, the trails keep the sun a little longer
-        lc, sc = keys(CLOUD_LIT, sa), keys(CLOUD_SHADE, sa)
+        lc, sc = self.tab("CLOUD_LIT", 2.0), self.tab("CLOUD_SHADE", 2.0)
         lc = lc + np.array([46, 52, 70], np.float32) * self.moon_sky
         cc = np.broadcast_to(sc + (lc - sc) * 0.85, (len(Y), 3)).copy()
         if self.sun_glow is not None:
