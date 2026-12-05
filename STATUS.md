@@ -28,8 +28,10 @@ change, so any one can be dropped (`git revert`). `main` and the installed copy 
 - **On his go** (per change; `intent/night-light/plan.md`, step 5): merge, `tools/install.sh`, delete
   today's and tomorrow's frames so they render again in the new look, push and check CI. The README's
   pictures and the time-slice picture want making again after that.
-- **If he wants the night lighter or darker:** `core.AMB` below -4 degrees is the one dial;
-  `out/look/night/levels-*.jpg` shows one step up.
+- **Night: Evan's go, 2026-12-05** ("It right as it is", on the before / after / brighter frames): the
+  level on the branch stands, not the brighter one. Not installed yet: he asked to see the dusk, sheep and
+  time-slice tests first ("I missed those"), and one install serves all that he passes.
+  `core.AMB` below -4 degrees is the one dial if he ever wants it lighter or darker.
 
 ## 2026-11-15: five changes Evan asked for
 
