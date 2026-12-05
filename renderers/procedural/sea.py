@@ -25,7 +25,15 @@ def sea_fields(W, H):
     return rows, ad, R, C, fade, wa, wb, ra, rb
 
 
+GLASS_REACH = 9.0    # degrees added to the mirror's reach (5.5) when the sun is low and the water quiet (sea_glass)
+
+
 class SeaMixin:
+    def sea_glass(self):
+        """0-1: how far the dusk mirror applies. Whole from the sun's last degrees to the end of civil twilight,
+        in light airs; none by day, at night, or in a breeze."""
+        return sm(8, 2, self.sun_alt) * sm(-10, -5, self.sun_alt) * sm(7.0, 2.5, self.wx.wind_ms)
+
     def plan_emitters(self):
         s, W, H = self.s, self.W, self.H
         if self.lights_on > 0:
@@ -81,7 +89,12 @@ class SeaMixin:
             ho = self.heap_occ
             ha = ho[np.minimum(ri // 2, ho.shape[0] - 1), np.minimum(xj // 2, ho.shape[1] - 1)][..., None]
             refl = refl * (1 - 0.55 * ha) + self.hor_col * (0.55 * ha)
-        f = (0.1 + 0.85 * np.exp(-ad / 5.5))[:, None, None] * (1 - 0.3 * max(wx.rain, 0.5 * wx.drizzle)) * (1 - 0.25 * sm(6, 14, wx.wind_ms))
+        # how much of the sky the water mirrors, by how far below the horizon you look. With a low sun (or one
+        # just gone) over quiet water the mirror reaches much nearer, as it would be painted: the coloured sky
+        # lies across the bay instead of along a strip at the horizon
+        glass = self.sea_glass() if v3 else 0.0
+        f = (0.1 + 0.12 * glass + (0.85 - 0.12 * glass) * np.exp(-ad / (5.5 + GLASS_REACH * glass)))[:, None, None] \
+            * (1 - 0.3 * max(wx.rain, 0.5 * wx.drizzle)) * (1 - 0.25 * sm(6, 14, wx.wind_ms))
         if v3:
             # glassy water mirrors more of the bright low sky; rippled patches less, and show the water's own darker body
             f = np.clip(f * (1 - 0.45 * (lr - 1) * sm(0.5, 3.0, ad)[:, None])[..., None], 0.04, 0.97)
