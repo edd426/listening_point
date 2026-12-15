@@ -3,9 +3,14 @@ name: renderer
 # The renderer's own tests and a sweep: small frames of random dates with made-up weather, then today
 # and tomorrow with the live forecast. A date the renderer crashes on should fail here before the
 # render job on the Mac meets it (intent/renderer-ci/). The sweep also runs every night, with a new
-# seed. All on macOS with /usr/bin/python3, the Command Line Tools' Python 3.9 that the Mac renders
-# with (setup-python has no arm64 build of 3.9): the renderer draws the tower's clock and lintel in
-# the system's Georgia, so it does not run on Linux (the first run, 2026-11-15: "cannot open resource").
+# seed. The tests and one sweep run on macOS with /usr/bin/python3, the Command Line Tools' Python 3.9
+# that the Mac renders with (setup-python has no arm64 build of 3.9). The renderer draws the tower's
+# clock and lintel in the system's Georgia, so on Linux it stops with "cannot open resource" (the first
+# run, 2026-11-15) unless a font stands at Georgia's path: `sweep-linux` puts one there.
+#
+# The nightly run is `sweep-linux` alone (2026-12-15). GitHub often has no macOS arm64 runner to give,
+# and a job no runner takes is cancelled after 15 minutes and makes the run red whatever else passes:
+# four red nights (11-30, 12-09, 12-10, 12-14), none of them a crash of the renderer.
 
 on:
   push:
@@ -44,12 +49,48 @@ jobs:
           ./venv/bin/python tests/test_shore_reference.py
           ./venv/bin/python tests/test_shore_render.py
 
-  # The sweep. GitHub sometimes has no macOS runner to give: the job then fails after 15 minutes without
-  # running a step (2026-11-30 and 2026-12-04, both nightly). So a sweep that never started is tried once
-  # more (`sweep-retry`), and `verdict` decides the run: red unless one of the two passed. A sweep that
-  # started and failed is a real failure and is not tried again. `sweep` may fail without failing the run
-  # (continue-on-error) only so that the retry can save it; `verdict` is what keeps a real failure red.
+  # The sweep on Linux, on every event; at night it is the whole run. Python 3.9 as on the Mac (setup-python
+  # ships 3.9 only up to Ubuntu 24.04), the pinned versions, and DejaVu Serif standing in for Georgia at the
+  # path the renderer opens. The tower's letters differ from the Mac's; the sweep looks for crashes, not pixels.
+  sweep-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.9"
+      - name: A font at Georgia's path
+        run: |
+          font=/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf
+          [ -f "$font" ] || { sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core; }
+          georgia=$(sed -n 's/^FONT = "\(.*\)"$/\1/p' renderers/procedural/core.py)
+          [ -n "$georgia" ] || { echo "core.py no longer names its font as FONT = \"...\""; exit 1; }
+          sudo mkdir -p "$(dirname "$georgia")"
+          sudo ln -sf "$font" "$georgia"
+          ls -lL "$georgia"
+      - name: A venv with the pinned versions
+        run: |
+          python -c "import sys; print(sys.version); assert sys.version_info[:2] == (3, 9), sys.version"
+          python -m venv venv
+          ./venv/bin/pip install -q --upgrade pip
+          ./venv/bin/pip install -q -r requirements.txt
+      - name: Random dates, made-up weather
+        run: ./venv/bin/python tests/sweep.py --dates 10
+      - name: Today and tomorrow, the live forecast
+        if: always()
+        run: ./venv/bin/python tests/sweep.py --live
+
+  # The sweep on macOS, on every event but the nightly one. GitHub sometimes has no macOS runner to give:
+  # the job is then cancelled after 15 minutes without running a step. A sweep that never started is tried
+  # once more (`sweep-retry`), and `verdict` is red unless one of the two passed. A sweep that started and
+  # failed is a real failure and is not tried again. `continue-on-error` does not cover a job no runner
+  # took (2026-12-10: the retry passed, `verdict` was green and the run was still red), so a red run whose
+  # `verdict` is green means GitHub had no runner, not that the renderer crashed: run it again.
   sweep:
+    if: github.event_name != 'schedule'
     runs-on: macos-latest
     timeout-minutes: 30
     continue-on-error: true
@@ -79,7 +120,7 @@ jobs:
 
   sweep-retry:
     needs: sweep
-    if: always() && needs.sweep.outputs.started != 'true'
+    if: always() && github.event_name != 'schedule' && needs.sweep.outputs.started != 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     outputs: *sweep_outputs
@@ -87,7 +128,7 @@ jobs:
 
   verdict:
     needs: [sweep, sweep-retry]
-    if: always()
+    if: always() && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
