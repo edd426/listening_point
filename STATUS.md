@@ -54,7 +54,7 @@ and installed.
 |---|---|
 | `tomorrow-once`: the render job renders tomorrow once, from 18:00 | installed 18:40 |
 | `housekeeping`: disk guard, docs, branches, `pre-cast/`, the README pictures, the v3 release | done (see "The v3 release" below) |
-| `renderer-ci`: the renderer's tests and a sweep of random dates in CI; pinned versions | green on GitHub. The sweep also runs nightly at 03:17 UTC; a failure emails Evan. Since 2026-12-04 a sweep that no macOS runner took (11-30, 12-04) is tried once more and the `verdict` job decides the run (`intent/renderer-ci/spec.md`, 3) |
+| `renderer-ci`: the renderer's tests and a sweep of random dates in CI; pinned versions | green on GitHub. The sweep also runs nightly (cron 03:17 UTC; GitHub starts it many hours later); a failure emails Evan. Since 2026-12-15 the nightly run is the sweep on a Linux runner with a stand-in font (`sweep-linux`): GitHub had no macOS runner on 11-30, 12-09, 12-10 and 12-14, and the retry of 2026-12-04 could not keep such a run green. On a push the macOS jobs still run; a red push run whose `verdict` job is green means no macOS runner, so run it again (`intent/renderer-ci/spec.md`, 3) |
 | `cloud-horizon`: no whirl in the clouds | Evan's go; installed 19:42. Today's frames from 19:47 and all of tomorrow's were deleted and rendered again in the new look |
 | `skip-failed-frame`: a frame that cannot be drawn is skipped, not fatal | installed 19:42 |
 
@@ -277,8 +277,9 @@ render job's plan is `tests.test_nightly`), the scripts `tests/test_astro.py`, `
 dates; `--live` for today and tomorrow with the forecast). The owner controls and the shore sync also run on the
 system Python: `/usr/bin/python3 -m unittest tests.test_listener tests.test_shore_sync` (mock API on 127.0.0.1).
 CI runs all of it on every push, and the sweep every night (`.github/workflows/renderer.yml`,
-`intent/renderer-ci/`), on macOS runners only: the renderer loads the system's Georgia (`core.FONT`) for the
-tower's clock and lintel, so it does not run on Linux. `requirements.txt` pins exact versions (numpy 2.0.2, scipy 1.13.1, Pillow 11.3.0).
+`intent/renderer-ci/`). The tests run on macOS runners only: the renderer loads the system's Georgia (`core.FONT`) for the
+tower's clock and lintel, so it does not run on Linux as it is. The nightly sweep runs on Linux, where the workflow links
+DejaVu Serif at that path (a job no macOS runner takes makes a run red, and GitHub often has none). `requirements.txt` pins exact versions (numpy 2.0.2, scipy 1.13.1, Pillow 11.3.0).
 
 - `astro.py` matches Skyfield/DE421 to 0.01 deg or better (sun, topocentric moon, VSOP87-truncated
   planets, precessed stars) and sun events to 1 s; it assumes UT1 = UTC and a fixed delta-T. The

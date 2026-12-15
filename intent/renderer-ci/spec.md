@@ -8,10 +8,15 @@
   minutes. This lowers the odds of a surprise; it does not remove them.
 - **CI is not the Mac.** A crash that needs this Mac's shore cache or its memory pressure will not
   show.
-- **macOS only.** The renderer loads the system's Georgia for the tower's clock and lintel, so it
-  does not run on Linux (found by the first CI run). CI therefore runs on GitHub's macOS runners,
-  which can queue for longer. Bundling a font to run on Linux would change the tower's pixels and is
-  not worth it for a macOS wallpaper.
+- **macOS for the tests; Linux for the nightly sweep (2026-12-15).** The renderer loads the system's
+  Georgia for the tower's clock and lintel, so on Linux it stops with "cannot open resource" (found
+  by the first CI run). The tests and one sweep run on GitHub's macOS runners. GitHub often has none
+  to give, so the nightly sweep runs on Linux, where the workflow links DejaVu Serif at Georgia's
+  path. The renderer is unchanged and the wallpaper's pixels are too; only the sweep's small frames
+  carry other letters on the tower.
+- **The nightly sweep is not on the Mac's Python build.** It is CPython 3.9 from setup-python on
+  x86-64 Linux with the same pinned numpy, scipy and Pillow, not the Command Line Tools' arm64
+  Python. A crash that needs the Mac's build would show only in the macOS sweep, on a push.
 - **Cross-machine pixels.** The tests that compare bytes compare two runs on one machine; nothing
   here claims a runner's frame has the same bytes as the Mac's.
 
@@ -36,6 +41,17 @@
    with stand-in steps: a first sweep that died before starting gave retry, green run; one that
    started and failed gave no retry, red run. Not checked: a real missing runner (it cannot be
    made to happen), so whether GitHub lets `continue-on-error` cover that failure is assumed.
+   **The assumption was wrong (2026-12-15).** On 2026-12-10 no runner took `sweep`, `sweep-retry`
+   passed, `verdict` was green and the run was still red: `continue-on-error` does not cover a job
+   GitHub cancels for want of a runner. On 12-09 and 12-14 neither try got a runner. So a red run
+   whose `verdict` is green means GitHub had no runner; run it again (`gh run rerun <id>`).
+   **The nightly run is the Linux sweep alone (2026-12-15).** `sweep-linux` (Ubuntu 24.04, the last
+   with Python 3.9 from setup-python; DejaVu Serif linked at the path `core.FONT` names) runs both
+   sweeps on every event. On the nightly event the macOS jobs (`sweep`, `sweep-retry`, `verdict`)
+   are skipped, so a night with no macOS runner cannot make the run red. Checked: the branch's
+   push run, `sweep-linux` 20 of 20 and 2 of 2 on Python 3.9.25. Not checked until a night has
+   passed: the nightly event itself (the skips are the same `if` the `tests` job has had since
+   2026-11-15).
 4. `requirements.txt` pins the versions both venvs on the Mac hold today: numpy 2.0.2, scipy 1.13.1,
    Pillow 11.3.0 (all have wheels for Python 3.9 to 3.12).
 
