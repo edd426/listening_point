@@ -4,9 +4,8 @@ name: renderer
 # and tomorrow with the live forecast. A date the renderer crashes on should fail here before the
 # render job on the Mac meets it (intent/renderer-ci/). The sweep also runs every night, with a new
 # seed. The tests and one sweep run on macOS with /usr/bin/python3, the Command Line Tools' Python 3.9
-# that the Mac renders with (setup-python has no arm64 build of 3.9). The renderer draws the tower's
-# clock and lintel in the system's Georgia, so on Linux it stops with "cannot open resource" (the first
-# run, 2026-11-15) unless a font stands at Georgia's path: `sweep-linux` puts one there.
+# that the Mac renders with (setup-python has no arm64 build of 3.9). Without the system's Georgia the
+# renderer draws the tower's clock and lintel in the Gelasio it carries (core.FONT), so it runs on Linux too.
 #
 # The nightly run is `sweep-linux` alone (2026-12-15). GitHub often has no macOS arm64 runner to give,
 # and a job no runner takes is cancelled after 15 minutes and makes the run red whatever else passes:
@@ -50,8 +49,7 @@ jobs:
           ./venv/bin/python tests/test_shore_render.py
 
   # The sweep on Linux, on every event; at night it is the whole run. Python 3.9 as on the Mac (setup-python
-  # ships 3.9 only up to Ubuntu 24.04), the pinned versions, and DejaVu Serif standing in for Georgia at the
-  # path the renderer opens. The tower's letters differ from the Mac's; the sweep looks for crashes, not pixels.
+  # ships 3.9 only up to Ubuntu 24.04) and the pinned versions, as in the cloud's container (cloud/).
   sweep-linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -62,15 +60,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.9"
-      - name: A font at Georgia's path
-        run: |
-          font=/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf
-          [ -f "$font" ] || { sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core; }
-          georgia=$(sed -n 's/^FONT = "\(.*\)"$/\1/p' renderers/procedural/core.py)
-          [ -n "$georgia" ] || { echo "core.py no longer names its font as FONT = \"...\""; exit 1; }
-          sudo mkdir -p "$(dirname "$georgia")"
-          sudo ln -sf "$font" "$georgia"
-          ls -lL "$georgia"
       - name: A venv with the pinned versions
         run: |
           python -c "import sys; print(sys.version); assert sys.version_info[:2] == (3, 9), sys.version"

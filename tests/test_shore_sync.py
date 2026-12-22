@@ -457,16 +457,8 @@ class RerenderTest(unittest.TestCase):
         self.assertEqual((utc[0], utc[120], utc[180], utc[1439]),
                          ("2026-10-24T22:00:00Z", "2026-10-25T00:00:00Z", "2026-10-25T02:00:00Z", "2026-10-25T22:59:00Z"))
 
-    def test_the_lamp(self):
-        rec = dict(shore_sync.EMPTY)
-        self.assertIsNone(shore_sync.lamp_from(rec, None))
-        self.assertEqual(shore_sync.lamp_from(rec, "2026-11-02T19:04:11+01:00"), "2026-11-02T19:04:11+01:00")
-        lit = dict(rec, lamp="2026-11-02T19:04:11+01:00")
-        self.assertIsNone(shore_sync.lamp_from(lit, "2026-11-02T19:04:11+01:00"))
-        self.assertEqual(shore_sync.lamp_from(lit, "2026-11-02T18:30:00+00:00"), "2026-11-02T19:04:11+01:00")
-        self.assertEqual(shore_sync.lamp_from(lit, "2026-11-02T18:00:00+00:00"), "2026-11-02T18:00:00+00:00",
-                         "the earlier moment, whatever the offsets")
-        self.assertEqual(shore_sync.lamp_from(lit, None), "2026-11-02T19:04:11+01:00")
+    def test_the_record_on_disk(self):
+        lit = dict(shore_sync.EMPTY, lamp="2026-11-02T19:04:11+01:00")      # as written while the lamp was drawn
         tmp = tempfile.mkdtemp(prefix="shore-rec-")
         self.addCleanup(shutil.rmtree, tmp, True)
         path = os.path.join(tmp, "shore.json")
@@ -483,7 +475,7 @@ class WiringTest(unittest.TestCase):
         with open(os.path.join(ROOT, *p)) as f:
             return f.read()
 
-    def test_nightly_drains_then_syncs_then_renders_with_the_shore_and_the_lamp(self):
+    def test_nightly_drains_then_syncs_then_renders_with_the_shore(self):
         src = self.read("tools", "nightly.py")
         main = src[src.index("def main("):]
         order = [main.index(s) for s in ("drain_listener()", "fcntl.flock", "ensure_reference()", "sync_shore()",
@@ -492,7 +484,8 @@ class WiringTest(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn('[sys.executable, "-I", SYNC]', src)
         self.assertEqual(src.count("+ shore_args()"), 2, "every render: the day's spans and the hourly frames")
-        self.assertIn('["--shore", SHORE] if shore_sync.ready(SHORE) else []) + ["--lamp", LAMP]', src)
+        self.assertIn('return ["--shore", SHORE] if shore_sync.ready(SHORE) else []', src)
+        self.assertNotIn('"--lamp"', src, "the lamp is sent, not drawn")
 
     def test_install_copies_the_kit_and_the_helper_kicks_a_stale_sync_on_wake(self):
         self.assertRegex(self.read("tools", "install.sh"), r"rsync -a --delete --exclude __pycache__ renderers tools shorekit ")

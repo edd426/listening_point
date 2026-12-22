@@ -94,7 +94,8 @@ final class Live {
     func frameURL(for date: Date) -> URL? {
         let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         let day = String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
-        let name = String(format: "%02d%02d.jpg", c.hour!, c.minute!)
+        let every = 2       // nightly.py's EVERY: a frame is on screen this many minutes
+        let name = String(format: "%02d%02d.jpg", c.hour!, c.minute! / every * every)
         let fm = FileManager.default
         let days = root.appendingPathComponent("days")
         let today = days.appendingPathComponent(day).appendingPathComponent(name)

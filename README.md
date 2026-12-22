@@ -66,20 +66,19 @@ as an uncompressed bitmap of about 20 MB and never deletes them, so 1,440 frames
 the disk. Instead:
 
 - **Frames.** A background job renders frames whenever the Mac is awake, at low priority. On power
-  it renders the rest of today and, from 18:00, all of tomorrow with that evening's forecast (1,440
-  frames, about 1 GB, about two and a half hours on an 8 GB M1); on battery, the next three hours at
-  a time. It keeps yesterday, today and tomorrow.
+  it renders the rest of today and, from 18:00, all of tomorrow with that evening's forecast (a frame
+  every two minutes at 2560x1600: 720 frames, about 0.3 GB); on battery, the next three hours at a time. It keeps yesterday, today and tomorrow.
 - **The live window.** A small helper (`tools/live_wallpaper.swift`) shows the frame for the current
-  minute in a window just above the desktop picture and below the desktop icons, on every Space and
-  display, cross-fading on the minute. It uses about 20-40 MB and no measurable CPU. After sleep it
+  two minutes in a window just above the desktop picture and below the desktop icons, on every Space and
+  display, cross-fading from one to the next. It uses about 20-40 MB and no measurable CPU. After sleep it
   starts the render job if today's frames are missing.
 - **The system wallpaper** is an hourly dynamic HEIC of the same day, so the lock screen, Mission
   Control and the moment of a Space switch (when macOS draws the system wallpaper, not the helper)
   show the right hour. It's rebuilt daily if the helper has Full Disk Access, which it uses only to
   delete the wallpaper agent's old bitmaps of our own files; otherwise monthly, and
   `tools/clean_wallpaper_cache.py` (run from Terminal) clears what builds up.
-- **Owner controls** (optional). The helper's menu-bar item can light a lamp for the evening and
-  leave a short note, sent to a private repository with a key kept in the Keychain. Set up and
+- **Owner controls** (optional). The helper's menu-bar item can light a lamp for the evening (sent, not
+  drawn) and leave a short note, both sent to a private repository with a key kept in the Keychain. Set up and
   described in [docs/LISTENER.md](docs/LISTENER.md); without that setup it does nothing.
 - **The shore** (optional, with the owner controls). Makers elsewhere can leave small things on the
   beach and the pier: pictures a few dozen pixels across, checked by the rules in

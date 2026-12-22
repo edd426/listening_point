@@ -359,7 +359,8 @@ def fetch_lamp(gh, paths, state, now):
 # ----------------------------------------------------------------------- what to render again (nightly.py)
 
 def day_record(events, lamp):
-    """What a day's frames are rendered with: the ledger (its length and sha256) and the lamp's lit time."""
+    """What a day's frames are rendered with: the ledger (its length and sha256) and the lamp's lit time
+    (None since the lamp is no longer drawn, 2026-12-22; older records may hold one)."""
     return {"version": 1, "events": len(events), "sha256": ledger_sha256(events), "lamp": lamp}
 
 
@@ -400,14 +401,6 @@ def stale_from(day, tzname, old, events):
         if t >= first:
             return m
     return None
-
-
-def lamp_from(old, lamp):
-    """When the lamp's change shows, if it changed: the earlier of the two lit times (None if unchanged)."""
-    if old["lamp"] == lamp:
-        return None
-    times = [t for t in (old["lamp"], lamp) if t]
-    return min(times, key=lambda t: dt.datetime.fromisoformat(t)) if times else None
 
 
 # ---------------------------------------------------------------------------------------------- main

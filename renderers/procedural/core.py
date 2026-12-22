@@ -1,6 +1,7 @@
 """Shared constants, palettes, layout, helpers and the frame's lighting core."""
 import functools
 import math
+import os
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -11,7 +12,10 @@ ALT_TOP = 70.0       # altitude (deg) at the top edge of the frame
 AZ_SPAN = 220.0      # azimuth (deg) across the frame; the view faces south
 KF = 0.30            # foreshortening of ground distances toward the viewer
 SS = 2               # supersampling for vector-drawn shapes
-FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
+# the tower's clock and lintel: the Mac's Georgia, or where there is none (the cloud, CI) Gelasio, drawn to its measure
+GEORGIA = "/System/Library/Fonts/Supplemental/Georgia.ttf"
+GELASIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Gelasio.ttf")
+FONT = GEORGIA if os.path.exists(GEORGIA) else GELASIO
 
 # ---------------------------------------------------------------- palettes ---
 # (sun altitude in degrees, colour)
