@@ -1,7 +1,22 @@
 # Status
 
-_Last updated 2026-12-05 (four look changes merged and installed: the night can be read, dusk on the water,
-sheep, a day in one picture; see "2026-12-05" below). What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
+_Last updated 2026-12-22 (lighter drawing installed; the render is moving to Azure, see the next section).
+What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
+
+## 2026-12-22: lighter drawing, and the render in the cloud (Evan: "yes to the whole plan")
+
+- **Lighter drawing** (`intent/lighter-drawing/`), installed 12:52: a frame every two minutes at 2560x1600, quality 85
+  (`nightly.EVERY`, `nightly.FRAME`; the helper's `every` must match); the lamp is sent, never drawn.
+- **The cloud** (`intent/cloud-render/spec.md`; `cloud/`, `tools/cloud.py`, `tools/azblob.py`): a Container Apps job
+  in `rg-listening-point-prod` (Sweden Central) draws tomorrow at 16:00 UTC inside the free grant; the Mac fetches it.
+  Deploy with `cloud/deploy.sh` (from the Mac, `az login`); the image is `ghcr.io/edd426/listening-point:<commit>`,
+  published by a push to main. `cloud.json` beside `listener.json` turns it on: `"mode": "beside"` (both draw; the
+  cloud's frames go to `cloud-days/`), then `"on"` (the Mac draws nothing).
+- **Changing the renderer now also means the cloud:** push to main, wait for `cloud-image`, run `cloud/deploy.sh`;
+  `tools/install.sh` alone changes only what the Mac would draw. `EVERY` and `FRAME` are in both `nightly.py`
+  and `render_day.py` (a test compares them).
+- **Font.** The cloud draws the clock and lintel in the bundled Gelasio, the Mac in Georgia, until Evan has seen
+  `out/look/font/`. On his go, make `core.FONT` Gelasio everywhere.
 
 ## 2026-12-05: four look changes, merged and installed (Evan's go on each)
 
@@ -93,8 +108,8 @@ and `make_h24`.
 - Verified 2026-10-06 05:24 after a night on battery: the render job kept three hours ahead, the
   helper showed the right minute (16 MB, no CPU, no log errors), and the system wallpaper showed
   today's 05:00 frame. Disk: about 1 GB a day of frames (3 days kept), 135 MB in Application Support.
-- Cost on this M1 (8 GB), since v3: a full day takes about 2.5 hours (8,655 to 9,385 s for an
-  undisturbed day, 2026-11-12 to 11-15, from the log; v2.0 took about 40 minutes). Each worker peaks around 1.2 GB, so
+- Cost on this M1 (8 GB), v3 until 2026-12-22, a frame a minute at 2880x1800: a full day took about 2.5 hours (8,655 to 9,385 s for an
+  undisturbed day, 2026-11-12 to 11-15, from the log; v2.0 took about 40 minutes), and 5.7 and 6.6 hours on 12-20 and 12-21. Each worker peaks around 1.2 GB, so
   `nightly.py` drops to 1 worker when `kern.memorystatus_level` is under 45%. Three workers pushed
   this Mac into heavy swap; don't go back to 3.
 
@@ -277,9 +292,8 @@ render job's plan is `tests.test_nightly`), the scripts `tests/test_astro.py`, `
 dates; `--live` for today and tomorrow with the forecast). The owner controls and the shore sync also run on the
 system Python: `/usr/bin/python3 -m unittest tests.test_listener tests.test_shore_sync` (mock API on 127.0.0.1).
 CI runs all of it on every push, and the sweep every night (`.github/workflows/renderer.yml`,
-`intent/renderer-ci/`). The tests run on macOS runners only: the renderer loads the system's Georgia (`core.FONT`) for the
-tower's clock and lintel, so it does not run on Linux as it is. The nightly sweep runs on Linux, where the workflow links
-DejaVu Serif at that path (a job no macOS runner takes makes a run red, and GitHub often has none). `requirements.txt` pins exact versions (numpy 2.0.2, scipy 1.13.1, Pillow 11.3.0).
+`intent/renderer-ci/`). The unit tests run on macOS runners; the nightly sweep runs on Linux (a job no macOS runner
+takes makes a run red, and GitHub often has none), where the renderer uses its bundled Gelasio for Georgia. `requirements.txt` pins exact versions (numpy 2.0.2, scipy 1.13.1, Pillow 11.3.0).
 
 - `astro.py` matches Skyfield/DE421 to 0.01 deg or better (sun, topocentric moon, VSOP87-truncated
   planets, precessed stars) and sun events to 1 s; it assumes UT1 = UTC and a fixed delta-T. The
