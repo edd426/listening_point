@@ -12,10 +12,8 @@ ALT_TOP = 70.0       # altitude (deg) at the top edge of the frame
 AZ_SPAN = 220.0      # azimuth (deg) across the frame; the view faces south
 KF = 0.30            # foreshortening of ground distances toward the viewer
 SS = 2               # supersampling for vector-drawn shapes
-# the tower's clock and lintel: the Mac's Georgia, or where there is none (the cloud, CI) Gelasio, drawn to its measure
-GEORGIA = "/System/Library/Fonts/Supplemental/Georgia.ttf"
-GELASIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Gelasio.ttf")
-FONT = GEORGIA if os.path.exists(GEORGIA) else GELASIO
+# the tower's clock and lintel: Gelasio, a free font drawn to Georgia's measure, so a frame is the same wherever it is drawn
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Gelasio.ttf")
 
 # ---------------------------------------------------------------- palettes ---
 # (sun altitude in degrees, colour)

@@ -25,8 +25,11 @@ What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
   point at each other, so finished frames piled up until Python's collector ran (`listening_point.let_go` ends
   that; about 0.7 GB now). The hillside's brushwork is drawn once a process (`land.hill_strokes`). Both leave every
   pixel as it was: checked old against new, and the first cloud run against the second (120 of 120 frames).
-- **Font.** The cloud draws the clock and lintel in the bundled Gelasio, so the wallpaper shows it from midnight of
-  2026-12-23. Evan's go on `out/look/font/` is still open; on it, make `core.FONT` Gelasio everywhere.
+- **Font.** The clock and lintel are drawn in the bundled Gelasio everywhere (`core.FONT`), from midnight of
+  2026-12-23. Evan's go on `out/look/font/`, 2026-12-22: "yes, I think so".
+- **The Mac's key runs out on about 2027-12-22** (an app registration's secret, a year). Fetches then fail, and after
+  an hour of that with none of today's frames here the Mac says so. To renew it:
+  `security delete-generic-password -s listening-point-azure && bash cloud/deploy.sh` (after `az login`).
 
 ## 2026-12-05: four look changes, merged and installed (Evan's go on each)
 

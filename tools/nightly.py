@@ -226,6 +226,7 @@ def from_cloud(days, now):
     os.makedirs(days, exist_ok=True)
     if not room(days):
         return
+    c = None
     try:
         c = cloud.Cloud(shore_sync.HOME, log)
         if shore_on():
@@ -233,8 +234,13 @@ def from_cloud(days, now):
         found = c.fetch(days, now)
         tomorrow = now.date() + dt.timedelta(days=1)
         c.missed(dt.datetime.now(dt.timezone.utc), tomorrow, found[tomorrow])
+        if c.state().get("failing"):
+            c.note(failing=None)
     except Exception as e:
         log(f"cloud: {e}")
+        if c:
+            today = os.path.join(days, now.date().isoformat())
+            c.broken(now, showing_old=len(missing(today, range(1440))) == 1440 // EVERY)
 
 
 def drain_listener():

@@ -255,6 +255,26 @@ class Mac(Case):
             self.assertFalse(self.mac.missed(dt.datetime(2026, 12, 22, 18, 16, tzinfo=UTC), D, None))
             self.assertEqual(n.call_count, 1)
 
+    def test_a_fetch_that_keeps_failing_is_said_once_a_day(self):
+        """A key that has run out must not just leave an old day on the screen; a Mac that has only just
+        woken without its network says nothing."""
+        days, at = os.path.join(self.tmp, "days"), lambda h, m: dt.datetime(2026, 12, 23, h, m)
+        failing = lambda now: nightly.from_cloud(days, now)
+        with mock.patch.object(cloud.listener, "notify") as n, mock.patch.object(nightly.shore_sync, "HOME", self.tmp), \
+                mock.patch.object(nightly.cloud, "Cloud", lambda home, log: self.mac), mock.patch.object(nightly, "shore_on", lambda: False), \
+                mock.patch.object(nightly, "room", lambda d: True), mock.patch.object(nightly, "log", lambda *a: None):
+            with mock.patch.object(self.mac, "fetch", side_effect=OSError("AADSTS7000222: the secret has expired")):
+                for h, m in ((9, 0), (9, 15), (9, 59)):
+                    failing(at(h, m))
+                self.assertEqual(n.call_count, 0)
+                failing(at(10, 0))
+                failing(at(10, 15))
+                self.assertEqual(n.call_count, 1)
+                os.makedirs(os.path.join(days, "2026-12-23"), exist_ok=True)
+            with mock.patch.object(self.mac, "fetch", return_value={D + dt.timedelta(days=1): {"packs": {}}}):
+                failing(at(11, 0))
+            self.assertIsNone(self.mac.state()["failing"])
+
     def test_the_shore_is_sent_when_it_changes_and_starts_a_run(self):
         cache = shore_sync.cache_dir(self.tmp)
         ref = os.path.join(cache, "reference", "r3")
