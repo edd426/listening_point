@@ -13,8 +13,8 @@
 
 param location string = resourceGroup().location
 
-@description('The container image (public, built by .github/workflows/cloud-image.yml)')
-param image string
+@description('Microsoft\'s copy of the stock Python image; bootstrap.py loads our code into it from app/')
+param image string = 'mcr.microsoft.com/mirror/docker/library/python:3.9-slim-bookworm'
 
 @description('Object id of the service principal the Mac signs in as')
 param macPrincipalId string
@@ -33,7 +33,7 @@ var blobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 var jobsOperator = 'b9a307c4-5aa3-4b52-ba60-2b17c136cd7b'
 
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
-  name: 'stlp${uniqueString(resourceGroup().id)}'
+  name: 'stlp${uniqueString(resourceGroup().id, location)}'
   location: location
   kind: 'StorageV2'
   sku: {
@@ -62,6 +62,11 @@ resource days 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05
 resource shore 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
   parent: blobs
   name: 'shore'
+}
+
+resource app 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobs
+  name: 'app'
 }
 
 resource state 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
@@ -124,7 +129,7 @@ resource job 'Microsoft.App/jobs@2024-03-01' = {
     configuration: {
       triggerType: 'Schedule'
       scheduleTriggerConfig: {
-        cronExpression: '0 16 * * *' // UTC; SCHEDULED in render_day.py
+        cronExpression: '0 16,17 * * *' // UTC; SCHEDULED in render_day.py. The second finishes what the first could not
         parallelism: 1
         replicaCompletionCount: 1
       }
@@ -136,6 +141,7 @@ resource job 'Microsoft.App/jobs@2024-03-01' = {
         {
           name: 'render'
           image: image
+          command: ['python', '-c', loadTextContent('bootstrap.py')]
           resources: {
             cpu: json('4.0')
             memory: '8Gi'
@@ -228,5 +234,6 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
   }
 }
 
+output account string = storage.name
 output blobUrl string = storage.properties.primaryEndpoints.blob
 output jobId string = job.id

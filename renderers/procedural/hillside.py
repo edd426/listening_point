@@ -180,16 +180,18 @@ class HillsideMixin:
         self._hs_casters.append(("line", (float(p0[0]), float(p0[1])), (float(p1[0]), float(p1[1])), float(h0), float(h1), float(w)))
 
     # -------------------------------------------------------------- the hill --
-    def hillside(self, A, N, X, WM, persp):
+    def hillside(self, A, N, X, WM, persp, puddles=True):
         """Draw everything into the hill's layers (A albedo, N normals, X: blue = no grass shading here,
         red/green = puddles and their wet rims; WM: where things stand, so they don't fall in their own
-        shadow). Returns what casts shadows on the grass and where it darkens the grass at its foot."""
+        shadow). Returns what casts shadows on the grass and where it darkens the grass at its foot.
+        Without `puddles` they are left out, for the hill to add (land.py: they change with the rain)."""
         self._hsA, self._hsN, self._hsX, self._hsWM = A, N, X, WM
         self._hs_casters, self._hs_feet = [], []
         self._hs_rec = getattr(A, "rec", None)       # what stands up is recorded for the animals (fauna.py)
         se = self.season
         d = se.doy
-        self.hs_puddles(persp)
+        if puddles:
+            self.hs_puddles(persp)
         self.hs_heather(d)
         self.hs_meadows()
         for i, o in enumerate(OUTCROPS):
@@ -845,12 +847,16 @@ class HillsideMixin:
                 self.hs_ell(x + lean, y - hgt, r, r * 0.8, cols[i], (0.0, 0.3, 0.95), obj=False)
 
     # -------------------------------------------------------------- puddles --
+    def puddles_now(self):
+        """How far the ground's puddles are filled, 0 when there are none to draw."""
+        k = sm(0.3, 0.9, self.wx.wet)
+        return 0.0 if k <= 0.02 or self.wx.snow_cover > 0.6 else k
+
     def hs_puddles(self, persp):
         """Standing water after rain, in the path's ruts and in the hollows by the gate: drawn into X (red:
         the water, green: its wet rim), as big as the ground is wet. The hill lights them (land.py)."""
-        wet = self.wx.wet
-        k = sm(0.3, 0.9, wet)
-        if k <= 0.02 or self.wx.snow_cover > 0.6:
+        k = self.puddles_now()
+        if not k:
             return
         W, H, s = self.W, self.H, self.s
         X = self._hsX

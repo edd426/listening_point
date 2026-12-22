@@ -37,6 +37,8 @@ lo, hi = map(int, a[a.index("--minutes") + 1].split("-"))
 for m in range(lo, hi + 1, int(a[a.index("--every") + 1])):
     if os.environ.get("SKIP") == "%02d%02d" % (m // 60, m % 60): continue
     if os.environ.get("HANG") and m >= int(os.environ["HANG"]): time.sleep(60)
+    if os.environ.get("DIE") and m >= int(os.environ["DIE"]) and int(a[a.index("--jobs") + 1]) > 3:
+        sys.exit("concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly")
     open(os.path.join(out, "%02d%02d.jpg" % (m // 60, m % 60)), "wb").write(b"\\xff\\xd8 a frame \\xff\\xd9")
 open(os.path.join(a[a.index("--cache") + 1], "open-meteo-new.json"), "w").write("{}")
 """
@@ -123,11 +125,23 @@ class Job(Case):
         self.assertEqual(rc, 1)
         packs = self.json("days/2026-12-23/manifest.json")["packs"]
         self.assertEqual({h: p["frames"] for h, p in packs.items()}, {"00": 30, "01": 30, "02": 5})
+        # and the run an hour later finishes the day, leaving what was whole alone
+        first = Store.blobs["days/2026-12-23/00.tar"]
+        self.assertEqual(self.run_job(dt.datetime(2026, 12, 22, 17, 1, tzinfo=UTC)), 0)
+        packs = self.json("days/2026-12-23/manifest.json")["packs"]
+        self.assertEqual([p["frames"] for p in packs.values()], [30] * 24)
+        self.assertIs(Store.blobs["days/2026-12-23/00.tar"], first)
 
     def test_a_skipped_frame_does_not_hold_back_its_hour(self):
         self.assertEqual(self.run_job(dt.datetime(2026, 12, 22, 16, 1, tzinfo=UTC), {"SKIP": "0510"}), 1)
         packs = self.json("days/2026-12-23/manifest.json")["packs"]
         self.assertEqual((packs["05"]["frames"], packs["06"]["frames"], len(packs)), (29, 30, 24))
+
+    def test_a_dead_worker_is_not_the_end_of_the_day(self):
+        self.assertEqual(self.run_job(dt.datetime(2026, 12, 22, 16, 1, tzinfo=UTC), {"DIE": "510"}), 0)
+        packs = self.json("days/2026-12-23/manifest.json")["packs"]
+        self.assertEqual([p["frames"] for p in packs.values()], [30] * 24)
+        self.assertIn(b"BrokenProcessPool", Store.blobs["days/2026-12-23/log.txt"])
 
     def test_the_free_time_is_never_passed(self):
         self.blobs.put_json("state/usage-2026-12.json", {"seconds": render_day.MONTH_MAX - 100})
@@ -142,7 +156,7 @@ class Job(Case):
         with open(os.path.join(ROOT, "cloud", "main.bicep")) as f:
             src = f.read()
         self.assertIn("replicaTimeout: %d " % render_day.RUN_MAX, src)
-        self.assertIn("cronExpression: '0 %d * * *'" % render_day.SCHEDULED, src)
+        self.assertIn("cronExpression: '0 %d,%d * * *'" % (render_day.SCHEDULED, render_day.SCHEDULED + 1), src)
         self.assertIn("json('4.0')", src)
         self.assertIn("memory: '8Gi'", src)
         self.assertIn("parallelism: 1\n", src)
@@ -150,13 +164,15 @@ class Job(Case):
 
     def test_what_is_due(self):
         rec = shore_sync.EMPTY
-        whole = {"packs": {"%02d" % h: {"record": rec} for h in range(24)}}
+        whole = {"packs": {"%02d" % h: {"record": rec, "frames": 30} for h in range(24)}}
+        part = {"packs": {**whole["packs"], "08": {"record": rec, "frames": 11}}}
         today = D - dt.timedelta(days=1)
         at = lambda h: dt.datetime(2026, 12, 22, h, 5, tzinfo=UTC)
         self.assertEqual(render_day.todo(at(16), {today: None, D: None}, []), [(D, list(range(24)))])
         self.assertEqual(render_day.todo(at(9), {today: None, D: None}, []), [], "a shore run in the morning leaves tomorrow alone")
         self.assertEqual(render_day.todo(at(9), {today: None, D: None}, [], [today]), [(today, list(range(24)))])
         self.assertEqual(render_day.todo(at(17), {today: whole, D: whole}, []), [])
+        self.assertEqual(render_day.todo(at(17), {today: part, D: part}, []), [(D, [8])], "an hour cut short is drawn whole")
         # something lands at 13:20 in Budapest today: today from 13:00 on, and all of tomorrow
         ev = [{"event": "add", "lands": "2026-12-22T12:20:00Z"}]
         with mock.patch.object(shore_sync, "ledger_sha256", lambda e: rec["sha256"]):
@@ -238,6 +254,26 @@ class Mac(Case):
             self.assertTrue(self.mac.missed(dt.datetime(2026, 12, 22, 18, 1, tzinfo=UTC), D, None))
             self.assertFalse(self.mac.missed(dt.datetime(2026, 12, 22, 18, 16, tzinfo=UTC), D, None))
             self.assertEqual(n.call_count, 1)
+
+    def test_a_fetch_that_keeps_failing_is_said_once_a_day(self):
+        """A key that has run out must not just leave an old day on the screen; a Mac that has only just
+        woken without its network says nothing."""
+        days, at = os.path.join(self.tmp, "days"), lambda h, m: dt.datetime(2026, 12, 23, h, m)
+        failing = lambda now: nightly.from_cloud(days, now)
+        with mock.patch.object(cloud.listener, "notify") as n, mock.patch.object(nightly.shore_sync, "HOME", self.tmp), \
+                mock.patch.object(nightly.cloud, "Cloud", lambda home, log: self.mac), mock.patch.object(nightly, "shore_on", lambda: False), \
+                mock.patch.object(nightly, "room", lambda d: True), mock.patch.object(nightly, "log", lambda *a: None):
+            with mock.patch.object(self.mac, "fetch", side_effect=OSError("AADSTS7000222: the secret has expired")):
+                for h, m in ((9, 0), (9, 15), (9, 59)):
+                    failing(at(h, m))
+                self.assertEqual(n.call_count, 0)
+                failing(at(10, 0))
+                failing(at(10, 15))
+                self.assertEqual(n.call_count, 1)
+                os.makedirs(os.path.join(days, "2026-12-23"), exist_ok=True)
+            with mock.patch.object(self.mac, "fetch", return_value={D + dt.timedelta(days=1): {"packs": {}}}):
+                failing(at(11, 0))
+            self.assertIsNone(self.mac.state()["failing"])
 
     def test_the_shore_is_sent_when_it_changes_and_starts_a_run(self):
         cache = shore_sync.cache_dir(self.tmp)

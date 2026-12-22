@@ -134,6 +134,21 @@ class Cloud:
         self.note(missed=tomorrow.isoformat())
         return True
 
+    def broken(self, now, showing_old):
+        """The fetch failed (no network, or a key that has run out). When it has for an hour, and none of
+        today's frames are here, say so, once a day."""
+        st, today = self.state(), now.date()
+        if not st.get("failing"):
+            self.note(failing=now.isoformat())
+            return False
+        since = dt.datetime.fromisoformat(st["failing"])
+        if not showing_old or now - since < dt.timedelta(hours=1) or st.get("broken") == today.isoformat():
+            return False
+        listener.notify("The wallpaper could not fetch today's pictures and is showing an earlier day. "
+                        "If this Mac is online, its cloud key may need renewing: see STATUS.md.")
+        self.note(broken=today.isoformat())
+        return True
+
     # ---------------------------------------------------------- the shore --
     def send_shore(self, force=False):
         """Send the checked shore when it has changed, and start a run to draw what the change shows in."""

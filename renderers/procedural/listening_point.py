@@ -199,6 +199,16 @@ def needs_shade(day, m):
     return bool((wx.cloud_low[j0:j1] + wx.cloud_mid[j0:j1]).max() > 0.02 or wx.fog[j0:j1].max() > 0.05)
 
 
+def let_go(fr, draw):
+    """draw(fr), and then the frame's memory is free at once. A frame and its layers point at each other, so
+    without this Python kept gigabytes of finished ones until its collector came round (2026-12-22: 2.4 GB a
+    worker, which ended two runs in the cloud)."""
+    try:
+        return draw(fr)
+    finally:
+        vars(fr).clear()
+
+
 def keyframe(m):
     keys = W_["keys"]
     if m not in keys:
@@ -207,11 +217,11 @@ def keyframe(m):
         day, sc = W_["day"], W_["scale"]
         half = lambda a: a.astype(np.float16)
         if needs_shade(day, m):
-            C, A = Frame(day, m, sc, sun="on").foreground()
+            C, A = let_go(Frame(day, m, sc, sun="on"), Frame.foreground)
             C, A = half(C), half(A)
-            Cs = half(Frame(day, m, sc, sun="off").foreground()[0])
+            Cs = half(let_go(Frame(day, m, sc, sun="off"), Frame.foreground)[0])
         else:
-            C, A = Frame(day, m, sc, sun="on").foreground()
+            C, A = let_go(Frame(day, m, sc, sun="on"), Frame.foreground)
             C, A, Cs = half(C), half(A), None
         keys[m] = (C, A, Cs)
     return keys[m]
@@ -231,7 +241,7 @@ def frame_image(m):
         fg = (f32(C0) * (1 - f) + f32(C1) * f, f32(A0) * (1 - f) + f32(A1) * f, S)
     else:
         fg = (f32(C0), f32(A0), None if S0 is None else f32(S0))
-    return Frame(W_["day"], m, W_["scale"]).render(fg)
+    return let_go(Frame(W_["day"], m, W_["scale"]), lambda fr: fr.render(fg))
 
 
 SKIP_MAX = 10       # this many frames failing in a row is not one bad minute: the run stops

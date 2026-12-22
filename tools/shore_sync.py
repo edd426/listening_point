@@ -2,7 +2,7 @@
 """Keep this Mac's copy of the shore: the ledger and its objects, checked by the kit before they are used.
 
 tools/nightly.py runs this on every pass (it does nothing more than once an hour unless --force), then
-passes the cache to the renderer as --shore and the lamp-state file as --lamp. It never renders: when the
+passes the cache to the renderer as --shore. It never renders: when the
 shore changes, nightly.py sees it in each day's record (`day_record`, `stale_from`) and renders again the
 frames from the moment the change shows (an object's `lands`, the time the sea took something) onward.
 
@@ -16,8 +16,8 @@ frames from the moment the change shows (an object's `lands`, the time the sea t
   ledger stays in use. New objects are written before the ledger, each file atomically, so a renderer
   reading the cache at any moment sees a whole, consistent shore.
 - Lamp. A file at listener/lamp/<date>.json in the repository means that day is lit (however it got
-  there). Any lit day missing from the local lamp-state file (listener/lamp.json, which the renderer reads)
-  is added, from the moment it was seen (or noon, for an earlier day): the window shows from dusk.
+  there). Any lit day missing from the local lamp-state file (listener/lamp.json) is added, from the moment
+  it was seen (or noon, for an earlier day). The wallpaper does not draw it (intent/lighter-drawing).
 
 usage: shore_sync.py [--home DIR] [--api URL] [--force] [--json] [status]
 

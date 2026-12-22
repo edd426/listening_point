@@ -1,6 +1,6 @@
 # Status
 
-_Last updated 2026-12-22 (lighter drawing installed; the render is moving to Azure, see the next section).
+_Last updated 2026-12-22 (lighter drawing; the cloud draws the days and this Mac only fetches them, see the next section).
 What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
 
 ## 2026-12-22: lighter drawing, and the render in the cloud (Evan: "yes to the whole plan")
@@ -8,15 +8,34 @@ What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
 - **Lighter drawing** (`intent/lighter-drawing/`), installed 12:52: a frame every two minutes at 2560x1600, quality 85
   (`nightly.EVERY`, `nightly.FRAME`; the helper's `every` must match); the lamp is sent, never drawn.
 - **The cloud** (`intent/cloud-render/spec.md`; `cloud/`, `tools/cloud.py`, `tools/azblob.py`): a Container Apps job
-  in `rg-listening-point-prod` (Sweden Central) draws tomorrow at 16:00 UTC inside the free grant; the Mac fetches it.
-  Deploy with `cloud/deploy.sh` (from the Mac, `az login`); the image is `ghcr.io/edd426/listening_point:<commit>`,
-  published by a push to main. `cloud.json` beside `listener.json` turns it on: `"mode": "beside"` (both draw; the
+  in `rg-listening-point` (North Europe) draws tomorrow at 16:00 UTC inside the free grant (17:00 finishes what that
+  left); the Mac fetches it.
+  Deploy with `cloud/deploy.sh` (from the Mac, `az login`). The container is Microsoft's stock Python image, which
+  loads our program from storage (`cloud/bootstrap.py`): GitHub refused to create a package for an image of our
+  own (2026-12-22, "denied", cause not found), and this needs no registry. `cloud.json` beside `listener.json` turns it on: `"mode": "beside"` (both draw; the
   cloud's frames go to `cloud-days/`), then `"on"` (the Mac draws nothing).
-- **Changing the renderer now also means the cloud:** push to main, wait for `cloud-image`, run `cloud/deploy.sh`;
+- **Changing the renderer now also means the cloud:** run `cloud/deploy.sh --code`;
   `tools/install.sh` alone changes only what the Mac would draw. `EVERY` and `FRAME` are in both `nightly.py`
   and `render_day.py` (a test compares them).
-- **Font.** The cloud draws the clock and lintel in the bundled Gelasio, the Mac in Georgia, until Evan has seen
-  `out/look/font/`. On his go, make `core.FONT` Gelasio everywhere.
+- **On since 2026-12-22 14:10** (`"mode": "on"`): Evan had another heavy process running and asked for the work to be
+  off this Mac at once, so the planned two days of both drawing were skipped. The way back: `"mode": "beside"`
+  in `cloud.json`, after `tools/install.sh` (the installed renderer is from 12:52, without the memory fix below).
+- **Measured** (4 vCPU is 2 real cores with two threads each): 2026-12-23 whole, 720 frames, 325 MB, in 950 s of the
+  1,230 s allowed, though a worker died on the way. The workers had grown to 2.4 GB each: a frame and its layers
+  point at each other, so finished frames piled up until Python's collector ran (`listening_point.let_go` ends
+  that; about 0.7 GB now). The hillside's brushwork is drawn once a process (`land.hill_strokes`). Both leave every
+  pixel as it was: checked old against new, and the first cloud run against the second (120 of 120 frames).
+  With both: 2026-12-24 whole in 1,159 s, no worker lost, 3.8 GB in all. So a day costs 16 to 19 minutes, by its
+  weather, and a month of the dearer kind about 36,600 of the 43,000 s allowed. **Long summer days will cost more**
+  (a daylight frame takes nearly twice a night one): a run cut short is finished at 17:00, and if a month's free
+  time ran out nothing is charged, but its last days are not drawn and the Mac says so. First lever then: keep
+  freed memory in the job (`MALLOC_MMAP_MAX_=0`, `MALLOC_TRIM_THRESHOLD_` huge), measured 6% faster, not used.
+- **Tests:** all 22 test files passed on GitHub's Linux machines on 2026-12-22 (from a temporary branch; no Mac was free).
+- **Font.** The clock and lintel are drawn in the bundled Gelasio everywhere (`core.FONT`), from midnight of
+  2026-12-23. Evan's go on `out/look/font/`, 2026-12-22: "yes, I think so".
+- **The Mac's key runs out on about 2027-12-22** (an app registration's secret, a year). Fetches then fail, and after
+  an hour of that with none of today's frames here the Mac says so. To renew it:
+  `security delete-generic-password -s listening-point-azure && bash cloud/deploy.sh` (after `az login`).
 
 ## 2026-12-05: four look changes, merged and installed (Evan's go on each)
 
