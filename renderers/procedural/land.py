@@ -1,5 +1,7 @@
 """The headland: shadows, grass, the path, rocks, flowers, the wall and the shore."""
 import math
+from collections import OrderedDict
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -8,7 +10,7 @@ from scipy import ndimage as ndi
 from core import *  # noqa: F401,F403
 import ground
 from events import FIELD_WALLS, FIELD_WALL_END
-from fauna import Tee
+from fauna import OCC, Tee, stages_key
 
 GAP_FLOOR = 0.55     # a fallen length of wall is down to this many courses in its middle
 COURSE_TOP = (0.0, 0.37, 0.67, 0.9, 1.0)     # the top of a wall built to 0..4 courses, of its full height
@@ -18,6 +20,20 @@ COURSE_TOP = (0.0, 0.37, 0.67, 0.9, 1.0)     # the top of a wall built to 0..4 c
 TUFT_SHOW = 0.55
 TUFT_LIFT = 1.10
 GRAZE = 0.30         # a low sun's light on the standing grass, as a share of what a face turned to it would get
+
+
+STROKES = OrderedDict()     # the hillside's brushwork as last drawn in this process (LandMixin.hill_strokes)
+
+
+class Flat:
+    """A finished Layer brought down to the frame's own pixels: a quarter of the memory, read the same way."""
+
+    def __init__(self, layer):
+        self.px = np.asarray(layer.img.resize((layer.x1 - layer.x0, layer.y1 - layer.y0), Image.BOX))
+
+    def arrays_rows(self, r0, r1):
+        a = self.px[r0:r1].astype(np.float32)
+        return a[..., :3], a[..., 3:] / 255.0
 
 
 def enc(n):
@@ -314,13 +330,28 @@ class LandMixin:
         reference frames."""
         return 0.0 if self.reference else GRAZE * self.sun_str * sm(22, 6, self.sun_alt)
 
-    def hill(self):
+    def hill_strokes(self, y0):
+        """The hillside's brushwork (draw_hill), kept from one keyframe to the next: thousands of pebbles, tufts,
+        stones and flowers that are the same all day, whatever the light. The key holds everything it is drawn
+        from that a day, or a test, can change; the puddles come and go with the rain, and are drawn apart."""
+        st = self.story()
+        marks = repr((st.wall, st.branch, st.spade, st.logs)) if st else None
+        key = (self.W, self.H, y0, self.reference, self.day.date, repr(self.hs_garden_stage()), stages_key(self.day), marks,
+               self.drift_now())
+        D = STROKES.get(key)
+        if D is None:
+            STROKES.clear()             # one day's are enough, and this makes room before they are drawn
+            D = STROKES[key] = self.draw_hill(y0)
+        elif not self.reference and self.occl_key() not in OCC and D.groups is not None:
+            OCC[self.occl_key()] = D.groups
+        return D
+
+    def draw_hill(self, y0):
+        """Everything drawn on the hillside in its own colours (A), with the normals of whatever has its own
+        shape (N), before any light falls on it; the hill's outline (M) and the rest hill() lights it by."""
         W, H, s = self.W, self.H, self.s
-        se, wx = self.season, self.wx
-        xd, yd = self._edge
+        se = self.season
         x1 = W
-        y0 = int((yd.min() - 0.012) * H)
-        hh, hw = H - y0, x1
         r = np.random.default_rng(31)
         xs = np.arange(0, x1, 1.0 * s + 0.5)
         ex = self.edge(xs / W) * H
@@ -447,7 +478,8 @@ class LandMixin:
         # a dry-stone wall across the lower field, open where the path crosses
         walls = self.field_walls()
         WM = Layer(self, 0, y0, xw, H)          # where the walls stand, so they don't fall in their own shadow
-        HSL = Layer(self, 0, y0, xw, H)           # the hillside's built things (blue) and puddles (red, green)
+        HSL = Layer(self, 0, y0, xw, H)           # the hillside's built things (blue); hill() adds the puddles
+        DRIFT = Layer(self, 0, y0, xw, H)         # (red, green) under them, and over the walls' snowdrifts
         # what stands up from the ground is also recorded (fauna.py), once a day, so animals behind it hide
         rec = self.occl_recorder()
         At = Tee(A, rec) if rec else A
@@ -460,8 +492,8 @@ class LandMixin:
             rec.end()
         # snow drifted against the walls' near side, and what a fallen length has left (marks.py, phase 5)
         for name, seg in zip(("wall-upper", "wall-lower"), walls):
-            self.mk_drift(A, N, HSL, seg, persp, 1.0, self.field_gap(name))
-        self.mk_drift(A, N, HSL, wend, persp, 1.0, None)
+            self.mk_drift(A, N, DRIFT, seg, persp, 1.0, self.field_gap(name))
+        self.mk_drift(A, N, DRIFT, wend, persp, 1.0, None)
         for seg in walls:                        # grass grown up against the foot of the wall
             for x_, y_ in seg[1:-1:2]:
                 for _ in range(2):
@@ -498,10 +530,45 @@ class LandMixin:
             A.line([(x, y), (x + lean, y - ln)], c, 1.3 * s)
             M.line([(x, y), (x + lean, y - ln)], (255, 255, 255), 1.3 * s)
         # the hillside's built things and land detail (hillside.py): the garden, its shed and hives, the
-        # field gate, outcrops, gorse, heather, wildflowers, puddles
-        casters, feet = self.hillside(At, N, HSL, WM, persp)
+        # field gate, outcrops, gorse, heather, wildflowers
+        casters, feet = self.hillside(At, N, HSL, WM, persp, puddles=False)
         if rec:
             self.occl_store(rec)
+        HSL = self.under(HSL, DRIFT)
+        return SimpleNamespace(M=Flat(M), A=Flat(A), N=Flat(N), WM=Flat(WM), HSL=HSL, DRIFT=DRIFT, dry=Flat(HSL), F=F, tuft=tuft,
+                               walls=walls, wend=wend, casters=casters, feet=feet, groups=OCC.get(self.occl_key()))
+
+    def under(self, top, low):
+        """The layer `top` with `low` showing wherever nothing is drawn on `top`: as if low had been drawn first."""
+        out = Layer(self, low.x0, low.y0, low.x1, low.y1)
+        out.img.paste(low.img)
+        out.img.paste(top.img, mask=top.img.getchannel("A").point(lambda a: 255 if a else 0))
+        return out
+
+    def hill(self):
+        W, H, s = self.W, self.H, self.s
+        se, wx = self.season, self.wx
+        xd, yd = self._edge
+        x1 = W
+        y0 = int((yd.min() - 0.012) * H)
+        hh, hw = H - y0, x1
+        xk, xw = W, int(math.ceil(0.46 * W))    # the ground's columns, and the walls' (and the hillside's)
+
+        def persp(y):
+            return 0.35 + 1.3 * np.clip((y / H - 0.6) / 0.4, 0, 1)
+
+        def band(xn):
+            return shore_band(xn) * H
+        D = self.hill_strokes(y0)
+        M, A, N, WM, F, tuft = D.M, D.A, D.N, D.WM, D.F, D.tuft
+        walls, wend, casters, feet = D.walls, D.wend, D.casters, D.feet
+        HSL = D.dry
+        if self.puddles_now():                    # lying over a drift's foot, under everything that stands
+            wet = Layer(self, 0, y0, xw, H)
+            wet.img.paste(D.DRIFT.img)
+            self._hsX = wet
+            self.hs_puddles(persp)
+            HSL = Flat(self.under(D.HSL, wet))
         # shade it in strips of rows, so the big per-pixel arrays never exist for the whole hill at once
         G1 = fnoise(hh, hw, 2.4, 1.6, 101)
         G2 = fnoise(hh, hw, 1.0, 1.0, 102)

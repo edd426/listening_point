@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draw The Listening Point's next day in a container and leave it in storage, an hour to a pack.
 
-The scheduled run (16:00 UTC) draws the whole of tomorrow. A run the Mac starts, after the shore changed,
+The scheduled run (16:00 UTC) draws the whole of tomorrow, and one an hour later finishes whatever it could
+not (usually nothing: it ends within a minute). A run the Mac starts, after the shore changed,
 draws again only the hours the change shows in. Both do the same thing: look at what is in storage, work
 out what is missing or stale, and draw that.
 
@@ -15,6 +16,7 @@ Storage (containers and blobs):
   days/YYYY-MM-DD/HH.tar         the hour's frames, HHMM.jpg
   days/YYYY-MM-DD/manifest.json  {"packs": {"HH": {sha256, bytes, frames, record}}}, written after each pack
   days/YYYY-MM-DD/log.txt        what the renderer said
+  state/log.txt                  what the last run said (nothing else keeps it)
   shore/cache.tar                the shore the Mac checked (ledger.json, objects/, reference/<id>/)
   state/weather.tar              the forecasts so far: the story reads the weather of the days before
   state/usage-YYYY-MM.json       {"seconds": n}
@@ -24,6 +26,7 @@ environment: BLOBS (the account's blob URL); optional DAYS=2026-12-23,2026-12-24
 not there yet), and JOBS (4).
 """
 import datetime as dt
+import glob
 import hashlib
 import io
 import json
@@ -48,12 +51,16 @@ FRAME = ["--scale", "0.6666667", "--quality", "85"]     # as tools/nightly.py
 RUN_MAX = 22 * 60           # the job's replicaTimeout (main.bicep)
 DRAW_MAX = 20 * 60 + 30     # stop drawing here, and send what there is
 MONTH_MAX = 43000           # of the 45,000 free seconds
-SCHEDULED = 16              # the UTC hour of the daily run: from then on, tomorrow is due
+SCHEDULED = 16              # the UTC hour of the daily run: from then on, tomorrow is due (and again an hour later)
 WORK = os.environ.get("WORK", "/tmp/listening-point")
 
 
+SAID = []
+
+
 def log(*a):
-    print(dt.datetime.now(dt.timezone.utc).strftime("%H:%M:%S"), *a, flush=True)
+    SAID.append(" ".join([dt.datetime.now(dt.timezone.utc).strftime("%H:%M:%S")] + [str(x) for x in a]))
+    print(SAID[-1], flush=True)
 
 
 def elapsed():
@@ -87,7 +94,7 @@ def hour_frames(h):
 def todo(now, manifests, events, asked=()):
     """[(date, [hours])] to draw. manifests: {date: manifest or None}. A day with no manifest is drawn when
     it was asked for, or when it is tomorrow and the daily run's hour has come; so are the hours such a day
-    still lacks. Any day's hours that the shore has changed since they were drawn are drawn again."""
+    still lacks, or has only in part. Any day's hours that the shore has changed since they were drawn are drawn again."""
     out = []
     tomorrow = now.date() + dt.timedelta(days=1)
     for d in sorted(manifests):
@@ -96,9 +103,11 @@ def todo(now, manifests, events, asked=()):
         hours = []
         for h in range(24):
             p = packs.get(f"{h:02d}")
-            if p is None:
+            if p is None or p["frames"] < 60 // EVERY:
                 if due:
                     hours.append(h)
+                    continue
+            if p is None:
                 continue
             first = shore_sync.stale_from(d, TZ, p["record"], events)
             if first is not None and h >= first // 60:
@@ -116,6 +125,21 @@ def spans(hours):
         else:
             runs.append([h, h])
     return runs
+
+
+def workers():
+    """The memory each of the renderer's processes holds, in MB, largest first (Linux)."""
+    out = []
+    for p in glob.glob("/proc/[0-9]*"):
+        try:
+            with open(p + "/cmdline") as f:
+                if "listening_point.py" not in f.read():
+                    continue
+            with open(p + "/status") as f:
+                out += [int(ln.split()[1]) // 1024 for ln in f if ln.startswith("VmRSS")]
+        except OSError:
+            pass
+    return sorted(out, reverse=True)
 
 
 def draw(blobs, d, hours, manifest, record, shore, deadline):
@@ -138,22 +162,32 @@ def draw(blobs, d, hours, manifest, record, shore, deadline):
                 send(h, hour_frames(h))
                 waiting.remove(h)
 
-    t = elapsed()
-    for a, b in spans(hours):
+    t, jobs, tries, peak, runs = elapsed(), int(os.environ.get("JOBS", "4")), 2, [], spans(hours)
+    env = dict(os.environ, PYTHONFAULTHANDLER="1")
+    while runs:
+        a, b = runs.pop(0)
         cmd = [sys.executable, RENDERER, folder, "--date", d.isoformat(), "--minutes", f"{a * 60}-{b * 60 + 59}",
-               "--every", str(EVERY), "--jobs", os.environ.get("JOBS", "4"),
+               "--every", str(EVERY), "--jobs", str(jobs), "--skip-existing",
                "--cache", os.path.join(WORK, "weather")] + FRAME + (["--shore", shore] if shore else [])
         with open(said, "a") as f:
-            p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+            start = f.tell()
+            p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, env=env)
         while p.poll() is None and elapsed() < deadline:
             time.sleep(1)
             whole()
+            peak = max(peak, workers(), key=sum)
         if p.poll() is None:
             log(f"{d}: out of time at {elapsed():.0f} s")
             os.killpg(p.pid, signal.SIGKILL)
             p.wait()
         elif p.returncode:
-            log(f"{d} {a:02d}-{b:02d}: the renderer ended with {p.returncode}; see log.txt")
+            log(f"{d} {a:02d}-{b:02d}: the renderer ended with {p.returncode} at {elapsed():.0f} s; see log.txt. Memory: {memory()}")
+            with open(said, errors="replace") as f:
+                f.seek(start)
+                died = "BrokenProcessPool" in f.read()
+            if died and tries:          # one of its processes was killed: draw the rest with one fewer at a time
+                tries, jobs = tries - 1, max(1, jobs - 1)
+                runs.insert(0, [a, b])
         whole()
         if elapsed() >= deadline:
             break
@@ -165,18 +199,22 @@ def draw(blobs, d, hours, manifest, record, shore, deadline):
         short.append(f"{h:02d} ({len(names)}/{60 // EVERY})")
     with open(said, "rb") as f:
         blobs.put(f"{day}/log.txt", f.read()[-200000:], "text/plain")
-    log(f"{d}: {len(hours) - len(waiting)} of {len(hours)} hours whole in {elapsed() - t:.0f} s" + (f"; short: {', '.join(short)}" if short else ""))
+    log(f"{d}: {len(hours) - len(waiting)} of {len(hours)} hours whole in {elapsed() - t:.0f} s" + (f"; short: {', '.join(short)}" if short else "")
+        + f"; the renderer's processes held up to {sum(peak)} MB {peak}")
     return not waiting
 
 
-def peak_memory():
-    for p in ("/sys/fs/cgroup/memory.peak", "/sys/fs/cgroup/memory/memory.max_usage_in_bytes"):
+def memory():
+    """The container's own count: its peak, now, and how often it ran out."""
+    out = []
+    for name in ("memory.peak", "memory.current", "memory.events"):
         try:
-            with open(p) as f:
-                return f"{int(f.read()) / 2**30:.1f} GiB"
+            with open("/sys/fs/cgroup/" + name) as f:
+                s = f.read().split()
+            out.append(f"{name[7:]} {int(s[0]) / 2**30:.1f} GiB" if len(s) == 1 else " ".join(s))
         except (OSError, ValueError):
             continue
-    return "unknown"
+    return ", ".join(out) or "unknown"
 
 
 def main(blobs=None, now=None):
@@ -224,7 +262,8 @@ def main(blobs=None, now=None):
             blobs.put("state/weather.tar", pack(weather, names))
     finally:
         blobs.put_json(usage, {"seconds": round(used + elapsed() + 20)})     # and the container's start and end
-    log(f"done in {elapsed():.0f} s; peak memory {peak_memory()}")
+    log(f"done in {elapsed():.0f} s; memory: {memory()}")
+    blobs.put("state/log.txt", "\n".join(SAID).encode(), "text/plain")
     return 0 if ok else 1
 
 

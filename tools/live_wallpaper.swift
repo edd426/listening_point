@@ -1,9 +1,9 @@
-// Shows the Listening Point frame for the current minute on every screen, just above the desktop
-// picture and below the desktop icons, switching on each minute with a short cross-fade.
+// Shows the Listening Point frame for the current time on every screen, just above the desktop picture
+// and below the desktop icons, switching every second minute (`every`) with a short cross-fade.
 //
 // macOS's own time-of-day wallpapers can switch every minute, but the wallpaper agent caches every
-// frame it shows as a ~20 MB bitmap and never prunes them, so 1,440 frames a day would fill the
-// disk. This window does the per-minute part instead; the system wallpaper is an hourly HEIC of the
+// frame it shows as a ~20 MB bitmap and never prunes them, so 720 frames a day would fill the
+// disk. This window does that part instead; the system wallpaper is an hourly HEIC of the
 // same day, which shows on the lock screen, in Mission Control, while switching Spaces, and
 // whenever this isn't running. Each hour this also deletes the agent's bitmaps of older versions of
 // our wallpaper files (it needs Full Disk Access for that; the result is in ROOT/.cache-clean).
@@ -11,7 +11,7 @@
 // after granting access, delete ROOT/.cache-clean and restart it (launchctl kickstart -k ...live).
 //
 // usage: live_wallpaper [ROOT]   frames are ROOT/days/YYYY-MM-DD/HHMM.jpg (local clock time);
-//        when today's frame is missing it uses the same minute from the newest earlier day,
+//        when today's frame is missing it uses the same time from the newest earlier day,
 //        and with nothing at all it hides and lets the system wallpaper show. It also starts the
 //        render job (a LaunchAgent) at once when today's frames are missing, e.g. after a long sleep,
 //        and on waking when the shore was last synced more than an hour ago (the job syncs it first).

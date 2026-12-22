@@ -120,12 +120,12 @@ class MarksMixin:
                 pins.append((px_, py_ - top * hgt))
             self.hs_line(pins, (250, 246, 228), (0.0, 0.7, 0.7), max(1.0, 0.75 * s), obj=False)
 
-    def mk_drift(self, A, N, X, seg, persp, height, gap):
-        """Snow drifted against the near side of a wall where the wind that brought it blew from beyond the
-        wall, as deep as the blown snow and the snow still lying allow (wall_body's own geometry)."""
+    def drift_now(self):
+        """What the walls' snowdrifts are drawn from this minute: the snow blown so far (east, north) and how
+        much still lies; None when there is none."""
         st = self.story()
         if not st or self.wx.snow_cover < 0.05:
-            return
+            return None
         e, n = getattr(st, "drift", None) or (0.0, 0.0)
         wx, m = self.day.wx, min(self.m, 1439)
         if m >= 0:                                    # today's snow, blown so far
@@ -134,8 +134,17 @@ class MarksMixin:
             th = np.radians(np.asarray(wx.wind_dir_deg[:m + 1], np.float64))
             e += float((sf * ws * -np.sin(th)).sum())
             n += float((sf * ws * -np.cos(th)).sum())
+        return e, n, float(self.wx.snow_cover)
+
+    def mk_drift(self, A, N, X, seg, persp, height, gap):
+        """Snow drifted against the near side of a wall where the wind that brought it blew from beyond the
+        wall, as deep as the blown snow and the snow still lying allow (wall_body's own geometry)."""
+        now = self.drift_now()
+        if now is None:
+            return
+        e, n, cover = now
         S = math.hypot(e, n)
-        k = min(1.0, math.sqrt(S / DRIFT_FULL)) * sm(0.05, 0.6, self.wx.snow_cover)
+        k = min(1.0, math.sqrt(S / DRIFT_FULL)) * sm(0.05, 0.6, cover)
         if k < 0.04:
             return
         wsx, wsy = -e / S, n / S * KF                 # downwind on the screen

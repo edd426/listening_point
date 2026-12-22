@@ -13,7 +13,8 @@
   by the first CI run). The tests and one sweep run on GitHub's macOS runners. GitHub often has none
   to give, so the nightly sweep runs on Linux, where the workflow links DejaVu Serif at Georgia's
   path. The renderer is unchanged and the wallpaper's pixels are too; only the sweep's small frames
-  carry other letters on the tower.
+  carry other letters on the tower. (Since 2026-12-22 the renderer brings its own font, Gelasio, for
+  where Georgia is missing, and the workflow links nothing.)
 - **The nightly sweep is not on the Mac's Python build.** It is CPython 3.9 from setup-python on
   x86-64 Linux with the same pinned numpy, scipy and Pillow, not the Command Line Tools' arm64
   Python. A crash that needs the Mac's build would show only in the macOS sweep, on a push.
@@ -46,7 +47,7 @@
    GitHub cancels for want of a runner. On 12-09 and 12-14 neither try got a runner. So a red run
    whose `verdict` is green means GitHub had no runner; run it again (`gh run rerun <id>`).
    **The nightly run is the Linux sweep alone (2026-12-15).** `sweep-linux` (Ubuntu 24.04, the last
-   with Python 3.9 from setup-python; DejaVu Serif linked at the path `core.FONT` names) runs both
+   with Python 3.9 from setup-python) runs both
    sweeps on every event. On the nightly event the macOS jobs (`sweep`, `sweep-retry`, `verdict`)
    are skipped, so a night with no macOS runner cannot make the run red. Checked: the branch's
    push run, `sweep-linux` 20 of 20 and 2 of 2 on Python 3.9.25. Not checked until a night has

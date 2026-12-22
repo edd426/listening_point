@@ -6,9 +6,11 @@ usage: ./venv/bin/python -m unittest tests.test_hillside      (from the repo roo
 Offline: fixed weather, small frames, the hillside drawn into fresh layers of its own.
 """
 import datetime as dt
+import gc
 import os
 import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -16,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "renderers", "procedural"))
 import listening_point as lp  # noqa: E402
 import hillside as hs  # noqa: E402
+import land  # noqa: E402
 from core import Layer  # noqa: E402
 from day import Day  # noqa: E402
 
@@ -117,6 +120,44 @@ class Layout(unittest.TestCase):
             np.testing.assert_array_equal(x, y)
         self.assertEqual(ca, cb)
         self.assertEqual(fa, fb)
+
+
+class Strokes(unittest.TestCase):
+    def test_kept_brushwork_changes_no_pixel(self):
+        """The hillside's brushwork is drawn once and used again while the light, the rain and the clouds
+        change, with exactly the picture it would have had drawn afresh; and drawn again when it differs."""
+        def near(day, m, sun, wet, snow):
+            fr = lp.Frame(day, m, SCALE, sun=sun)
+            fr.wx.wet, fr.wx.snow_cover = wet, snow
+            return fr.foreground()
+        a, b = Day(dt.date(2027, 1, 27), weather="synthetic"), Day(dt.date(2027, 5, 14), weather="clear")
+        a.story.drift = (3.0, -9.0)
+        steps = [(a, 600, "on", 0.0, 0.0), (a, 600, "off", 0.0, 0.0), (a, 610, "on", 0.6, 0.0), (a, 620, "on", 0.9, 0.0),
+                 (a, 620, "on", 0.9, 0.5), (a, 620, "off", 0.7, 0.5), (a, 620, "on", 0.0, 0.3), (b, 620, "on", 0.8, 0.0)]
+        drawn, draw_hill = [], lp.Frame.draw_hill
+        with mock.patch.object(lp.Frame, "draw_hill", lambda fr, y0: drawn.append(fr.m) or draw_hill(fr, y0)):
+            land.STROKES.clear()
+            kept = [near(*x) for x in steps]
+            self.assertEqual(len(drawn), 4, "once dry or wet, once for each depth of snow, once for the other day")
+            for x, (C, A) in zip(steps, kept):
+                land.STROKES.clear()
+                C1, A1 = near(*x)
+                np.testing.assert_array_equal(C, C1, str(x[1:]))
+                np.testing.assert_array_equal(A, A1, str(x[1:]))
+
+
+class Memory(unittest.TestCase):
+    def test_a_finished_frame_is_let_go(self):
+        """No frame outlives its drawing, though Python's collector never runs: in the cloud they had piled up
+        to gigabytes."""
+        lp.init_worker(Day(dt.date(2027, 1, 27), weather="synthetic"), 0.1, 10, None)
+        self.addCleanup(lp.W_.clear)
+        gc.collect()
+        gc.disable()
+        self.addCleanup(gc.enable)
+        for m in (600, 602, 1300):
+            lp.frame_image(m)
+        self.assertEqual([fr.m for fr in gc.get_objects() if isinstance(fr, lp.Frame) and hasattr(fr, "c")], [])
 
 
 if __name__ == "__main__":

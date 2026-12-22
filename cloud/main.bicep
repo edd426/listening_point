@@ -129,7 +129,7 @@ resource job 'Microsoft.App/jobs@2024-03-01' = {
     configuration: {
       triggerType: 'Schedule'
       scheduleTriggerConfig: {
-        cronExpression: '0 16 * * *' // UTC; SCHEDULED in render_day.py
+        cronExpression: '0 16,17 * * *' // UTC; SCHEDULED in render_day.py. The second finishes what the first could not
         parallelism: 1
         replicaCompletionCount: 1
       }

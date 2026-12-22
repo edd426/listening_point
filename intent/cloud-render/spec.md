@@ -3,6 +3,10 @@
 1. **A job** (`cloud/`, Azure Container Apps, North Europe, `rg-listening-point`) draws tomorrow at 16:00 UTC
    on 4 cores and 8 GiB, and sends each hour as a pack as soon as it is whole. "Tomorrow" is the UTC date's; it
    is there before midnight in any time zone from UTC-12 to UTC+7.
+   A second start at 17:00 finishes what the first could not, and ends in seconds when nothing is missing.
+   A renderer process that dies is not the end of the day: the missing frames are drawn with one process fewer.
+   (The first two full runs lost one when finished frames, kept alive by reference cycles, filled the 8 GiB;
+   `listening_point.let_go` frees them at once.) The run's log, with the memory it held, is in `state/log.txt`.
 2. **It stays inside the free grant** (180,000 vCPU-seconds, 360,000 GiB-seconds a month per subscription).
    Three stops: it stops drawing at 20.5 minutes and sends what it has; Azure kills it at 22; and a month's
    runs stop at 43,000 seconds (172,000 vCPU-seconds), counted in storage. Nothing else in the subscription
@@ -19,7 +23,9 @@
 7. **A missed day** is not drawn on the Mac. The helper shows the newest earlier day, with one notification.
 8. **Without `cloud.json`** everything is as before: the Mac renders. That is what anyone else who installs this gets,
    and the way back: `"mode": "beside"` or no file.
-9. **One font everywhere.** The tower's clock and lintel are drawn in Gelasio (SIL OFL, bundled), not the system's
+9. **The hillside's brushwork is drawn once** in each process and lit afresh at every keyframe (`land.hill_strokes`):
+   it was three quarters of a keyframe's time in the cloud. Not a pixel differs (`tests/test_hillside.py`).
+10. **One font everywhere.** The tower's clock and lintel are drawn in Gelasio (SIL OFL, bundled), not the system's
    Georgia, so a frame is the same wherever it is drawn. A change of look: Evan's go first.
 
 Not chosen: GitHub Actions (its schedule starts hours late, the repository is public and the shore is not, and its
