@@ -3,8 +3,8 @@
 The live wallpaper helper puts a small table lamp in the menu bar with two controls:
 
 - **Light the lamp.** One bit per local day. Once lit, the item reads *The lamp is lit tonight ✓*.
-  The renderer lights a window on the boat moored at the end of the pier from dusk on lit days,
-  reading the lamp-state file below. The lamp shows on this Mac at once, even when offline.
+  It is sent to the shore repository. The wallpaper does not draw it (since 2026-12-22): lighting it used to
+  render the whole evening again for a window Evan did not notice. The renderer can still draw it (`--lamp`).
 - **Leave a note…** A short note to one or all of the recipients named in your local config: at most
   500 characters, 12 lines and 3 notes a local day. Notes are informational: they are read as news,
   not as requests. They go with the evening post (22:17 and 23:17 UTC) and are read the next morning;
@@ -52,7 +52,7 @@ All under `~/Library/Application Support/The Listening Point/`. `tools/install.s
 | Path | What |
 |---|---|
 | `listener.json` | Your config (below). Never committed: this repo is public. |
-| `listener/lamp.json` | The lamp state, for the renderer (schema below). |
+| `listener/lamp.json` | The lamp state (schema below). |
 | `listener/outbox/<uuid>.json` | Items waiting to be sent. |
 | `listener/rejected/<uuid>.json` | Items the server will never take. Look, then delete by hand. |
 | `listener/state.json` | The last send, the last error, the key's expiry, today's note ids (for the cap). |
@@ -60,11 +60,10 @@ All under `~/Library/Application Support/The Listening Point/`. `tools/install.s
 Folders are mode 0700 and files 0600; every write goes to a temporary file in the same folder and is
 renamed into place. The note's text is never logged; the key is never written anywhere.
 
-### Lamp state (read by the renderer)
+### Lamp state
 
-Path: `~/Library/Application Support/The Listening Point/listener/lamp.json`. From the installed
-`tools/nightly.py` that is `os.path.join(HERE, "..", "..", "listener", "lamp.json")`, the same way it
-finds `make_h24`.
+Path: `~/Library/Application Support/The Listening Point/listener/lamp.json`. The menu
+reads it; the renderer does too, but only when given it with `--lamp`, which `nightly.py` no longer does.
 
 ```json
 {"version": 1, "lit": {"2026-11-02": "2026-11-02T19:04:11+01:00"}}
@@ -72,7 +71,7 @@ finds `make_h24`.
 
 - `lit` maps a local date (`YYYY-MM-DD`) to the local time the lamp was lit (ISO 8601 with offset).
   A date is lit if and only if it is a key. Dates older than 60 days are dropped.
-- Whether the lamp has been sent is not recorded here: the window shows from the moment it is lit.
+- Whether the lamp has been sent is not recorded here.
 - A missing or unreadable file means nothing is lit. Readers should ignore keys they don't know;
   `version` changes only if this shape does.
 
@@ -151,11 +150,11 @@ renderer draws from that copy, never from the network.
 - **Offline**, or a key or server error: the last good copy stays in use.
 - **The lamp.** Any `listener/lamp/<date>.json` in the repo means that day is lit, however it got there
   (the menu, or a file made on GitHub). A lit day missing from `listener/lamp.json` is added, from the
-  moment sync saw it (or from noon, for an earlier day), so the window shows from dusk. None is removed.
+  moment sync saw it (or from noon, for an earlier day), so the menu shows it. None is removed.
 - **Rendering again.** Sync never renders. Each day folder holds `shore.json`, the ledger (its length and
-  sha256) and the lamp time its frames were made with; when they differ, `nightly.py` deletes the frames
-  from the first moment the change shows (an object's `lands`, the moment the sea took one) and, for the
-  lamp, the minutes from the moment it was lit when the scene's lamps can be on; then it renders them.
+  sha256) its frames were made with; when they differ, `nightly.py` deletes the frames from the first
+  moment the change shows (an object's `lands`, the moment the sea took one), then renders them. The
+  lamp never makes a frame again.
 
 | Path (under `~/Library/Application Support/The Listening Point/`) | What |
 |---|---|

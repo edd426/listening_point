@@ -4,15 +4,19 @@
 
 - First, every run: sends whatever the menu-bar controls queued while offline (`listener.py drain`).
 - Then, once the shore is set up (the controls' key is in the Keychain): at most hourly, fetches and checks
-  the shore (`shore_sync.py`), and renders again the frames the shore or the lamp has changed since they
-  were made: from an object's landing (or the moment the sea took one) on, and the dark minutes from the
-  moment the lamp was lit. Every frame is rendered with the synced cache (--shore) and the lamp (--lamp).
+  the shore (`shore_sync.py`), and renders again the frames the shore has changed since they were made:
+  from an object's landing (or the moment the sea took one) on. Every frame is rendered with the synced
+  cache (--shore). The lamp is sent to the shore but not drawn (intent/lighter-drawing/): lighting it used
+  to render the whole evening again.
+- A frame every EVERY minutes, at the screen's own size (FRAME); the helper shows each for EVERY minutes.
 - On power: the rest of today (from the current minute on) and, from 18:00, all of tomorrow, once, with
   that evening's forecast.
 - On battery with at least half a charge: when less than an hour is ready, the next three hours,
   with one worker.
 - Frames go straight into DAYS/YYYY-MM-DD as they are made, so the helper can use them at once;
   an interrupted render resumes where it stopped.
+- With the cloud set up (cloud.json, cloud/): renders nothing. It fetches the frames the cloud drew, on power
+  or battery, and sends it the shore when that changes. --force and --date still render here.
 - Keeps yesterday, today and tomorrow; deletes older days. Renders nothing while under 3 GB is free.
 - Packs today's on-the-hour frames into the hourly system wallpaper (lock screen, Mission Control,
   Space switches): daily when the helper can clear the wallpaper agent's cache, else monthly. The
@@ -30,7 +34,6 @@ import shutil
 import subprocess
 import sys
 import time
-from zoneinfo import ZoneInfo
 
 import numpy as np
 
@@ -41,17 +44,19 @@ ROOT = os.path.expanduser("~/Pictures/Wallpapers/The Listening Point")
 LOG = os.path.expanduser("~/Library/Logs/listening-point.log")
 CACHE = os.path.expanduser("~/Library/Caches/listening-point")
 HEIC = "The Listening Point.heic"
+EVERY = 2               # minutes from one frame to the next; live_wallpaper.swift's `every` must match
+FRAME = ["--scale", "0.6666667", "--quality", "85"]     # 2560 x 1600, the pixels of this Mac's screen
 TOMORROW_FROM = 18      # the local hour from which tomorrow is rendered
-FREE_MIN = 3e9          # bytes free on the frames' volume below which nothing is rendered (a day is about 0.9 GB)
+FREE_MIN = 3e9          # bytes free on the frames' volume below which nothing is rendered (a day is about 0.3 GB)
 PACKER = os.path.join(HERE, "..", "..", "make_h24")
 sys.path.insert(0, PROC)
 sys.path.insert(1, HERE)
 
+import cloud  # noqa: E402  (stdlib only)
 import shore_sync  # noqa: E402  (stdlib and the kit only)
 
 SYNC = os.path.join(HERE, "shore_sync.py")
 SHORE = shore_sync.cache_dir(shore_sync.HOME)       # the synced shore, in the kit's layout
-LAMP = shore_sync.lamp_file(shore_sync.HOME)        # the lamp state the controls (and sync) keep
 
 
 def log(*a):
@@ -84,7 +89,8 @@ def workers(asked):
 
 
 def missing(folder, minutes):
-    return [m for m in minutes if not os.path.exists(os.path.join(folder, f"{m // 60:02d}{m % 60:02d}.jpg"))]
+    """Those of `minutes` that should have a frame (every EVERY-th of the day) and don't."""
+    return [m for m in minutes if m % EVERY == 0 and not os.path.exists(os.path.join(folder, f"{m // 60:02d}{m % 60:02d}.jpg"))]
 
 
 _told = []
@@ -113,15 +119,15 @@ def render(days, d, minutes, jobs, why):
     t0 = time.time()
     log(f"rendering {len(todo)} frames of {d} ({why})")
     spans = []
-    for m in todo:      # contiguous runs, so the renderer can share its keyframes
-        if spans and m == spans[-1][1] + 1:
+    for m in todo:      # unbroken runs, so the renderer can share its keyframes
+        if spans and m == spans[-1][1] + EVERY:
             spans[-1][1] = m
         else:
             spans.append([m, m])
     ok = True
     for a, b in spans:
-        cmd = [sys.executable, RENDERER, folder, "--date", d.isoformat(), "--minutes", f"{a}-{b}", "--scale", "0.75",
-               "--jobs", str(workers(jobs)), "--cache", CACHE, "--skip-existing", "--quality", "90"] + shore_args()
+        cmd = [sys.executable, RENDERER, folder, "--date", d.isoformat(), "--minutes", f"{a}-{b}", "--every", str(EVERY),
+               "--jobs", str(workers(jobs)), "--cache", CACHE, "--skip-existing"] + FRAME + shore_args()
         with open(LOG, "a") as f:
             r = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT)
         ok = ok and r.returncode == 0
@@ -186,16 +192,17 @@ def hourly_due(root, today):
     return made != today if ok else made.replace(day=1) != today.replace(day=1)
 
 
-def refresh_hourly(days, root, today, force=False):
-    """Pack today's 24 on-the-hour frames into the system wallpaper (lock screen, Mission Control, Spaces)."""
+def refresh_hourly(days, root, today, force=False, draw=True):
+    """Pack today's 24 on-the-hour frames into the system wallpaper (lock screen, Mission Control, Spaces).
+    draw: whether to render those that are missing (not when the cloud draws them)."""
     if not (force or hourly_due(root, today)):
         return
     folder = os.path.join(days, today.isoformat())
     hours = [h * 60 for h in range(24)]
-    if missing(folder, hours):
+    if draw and missing(folder, hours):
         os.makedirs(folder, exist_ok=True)
-        cmd = [sys.executable, RENDERER, folder, "--date", today.isoformat(), "--hours", "0-23", "--scale", "0.75",
-               "--jobs", "1", "--cache", CACHE, "--skip-existing", "--quality", "90"] + shore_args()
+        cmd = [sys.executable, RENDERER, folder, "--date", today.isoformat(), "--hours", "0-23",
+               "--jobs", "1", "--cache", CACHE, "--skip-existing"] + FRAME + shore_args()
         with open(LOG, "a") as f:
             subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT)
     frames = [os.path.join(folder, f"{h:02d}00.jpg") for h in range(24)]
@@ -213,6 +220,23 @@ def refresh_hourly(days, root, today, force=False):
     log(f"hourly wallpaper rebuilt for {today}")
 
 
+def from_cloud(days, now):
+    """Fetch what the cloud has drawn into `days`, and send it the shore first if that has changed. Never
+    raises: offline, or with the cloud down, the frames already here stay in use."""
+    os.makedirs(days, exist_ok=True)
+    if not room(days):
+        return
+    try:
+        c = cloud.Cloud(shore_sync.HOME, log)
+        if shore_on():
+            c.send_shore()
+        found = c.fetch(days, now)
+        tomorrow = now.date() + dt.timedelta(days=1)
+        c.missed(dt.datetime.now(dt.timezone.utc), tomorrow, found[tomorrow])
+    except Exception as e:
+        log(f"cloud: {e}")
+
+
 def drain_listener():
     """Send whatever the menu-bar controls left queued (the lamp, notes) while the Mac was offline.
     listener.py keeps its own lock and time budget; this never holds up or breaks a render."""
@@ -228,9 +252,9 @@ def drain_listener():
 
 
 def shore_args():
-    """What the renderer draws the shore and the lamp from: the synced cache, once it has a reference set and
-    a ledger sync accepted, and the lamp-state file. Without either the frames are what they always were."""
-    return (["--shore", SHORE] if shore_sync.ready(SHORE) else []) + ["--lamp", LAMP]
+    """What the renderer draws the shore from: the synced cache, once it has a reference set and a ledger
+    sync accepted. Without it the frames are what they always were."""
+    return ["--shore", SHORE] if shore_sync.ready(SHORE) else []
 
 
 def shore_on():
@@ -281,26 +305,10 @@ def sync_shore():
         log(f"shore sync failed: {e}")
 
 
-def dark_minutes(d, tzname, since):
-    """The clock minutes of d from `since` on in which the listener's window can show: it follows the
-    scene's lights_on, which is nought while the sun is 2 degrees up or more (a degree's margin here)."""
-    import astro
-    from day import BUDAPEST
-    tz = ZoneInfo(tzname)
-    mid = dt.datetime.combine(d, dt.time(0, 0), tz)
-    local = [mid + dt.timedelta(minutes=m) for m in range(1440)]
-    jd = astro.jd_from_unix(np.array([t.astimezone(dt.timezone.utc).timestamp() for t in local]))
-    ra, dec, _ = astro.sun_radec(jd)
-    alt, _ = astro.altaz(ra, dec, jd, BUDAPEST["lat"], BUDAPEST["lon"])
-    alt = alt + astro.refraction(alt)
-    return [m for m in range(1440) if local[m] >= since and alt[m] < 3.0]
-
-
 def refresh_shore(days, d):
-    """Delete the frames of d that the shore or the lamp has changed since they were rendered, so render()
-    makes them again. Each day folder's shore.json says what its frames were rendered with; it is written
+    """Delete the frames of d that the shore has changed since they were rendered, so render() makes
+    them again. Each day folder's shore.json says what its frames were rendered with; it is written
     before they are, so frames are never older than their record."""
-    import shore as shore_draw
     from day import BUDAPEST
     folder = os.path.join(days, d.isoformat())
     os.makedirs(folder, exist_ok=True)
@@ -312,17 +320,13 @@ def refresh_shore(days, d):
         log(f"cannot read the shore cache ({e}); the frames of {d} are left as they are")
         return
     tzname = BUDAPEST["tz"]
-    lit = shore_draw.lamp_lit(LAMP, d, ZoneInfo(tzname))
-    new = shore_sync.day_record(events, lit.isoformat() if lit else None)
+    new = shore_sync.day_record(events, None)
     if new == old:
         return
     stale = set()
     first = shore_sync.stale_from(d, tzname, old, events)
     if first is not None:
         stale.update(range(first, 1440))
-    since = shore_sync.lamp_from(old, new["lamp"])
-    if since:
-        stale.update(dark_minutes(d, tzname, dt.datetime.fromisoformat(since)))
     gone = 0
     for m in sorted(stale):
         f = os.path.join(folder, f"{m // 60:02d}{m % 60:02d}.jpg")
@@ -332,7 +336,7 @@ def refresh_shore(days, d):
     shore_sync.write_record(path, new)
     if gone:
         m = min(stale)
-        log(f"{d}: the shore or the lamp changed; {gone} frames from {m // 60:02d}:{m % 60:02d} will be rendered again")
+        log(f"{d}: the shore changed; {gone} frames from {m // 60:02d}:{m % 60:02d} will be rendered again")
 
 
 def main(argv=None, clock=dt.datetime.now):
@@ -363,12 +367,23 @@ def main(argv=None, clock=dt.datetime.now):
     if shore_on():      # then the shore: never during a render (this holds the render lock), always before one
         ensure_reference()
         sync_shore()
+    keep = {today - dt.timedelta(days=1), today, tomorrow}
+    there = None if a.date or a.force else cloud.config(shore_sync.HOME)
+    if there and there["mode"] == "on":     # the cloud draws; this Mac only fetches
+        prune(days, keep)
+        from_cloud(days, now)
+        refresh_hourly(days, a.root, today, draw=False)
+        return
+    if there:                               # both draw, to compare them: the cloud's frames are kept apart
+        beside = os.path.join(a.root, "cloud-days")
+        from_cloud(beside, now)
+        prune(beside, keep)
     for d in ([dt.date.fromisoformat(a.date)] if a.date else [today, tomorrow]):
         refresh_shore(days, d)
     if a.date:
         render(days, dt.date.fromisoformat(a.date), range(1440), a.jobs, "asked for")
         return
-    prune(days, {today - dt.timedelta(days=1), today, tomorrow})    # before rendering: their space first
+    prune(days, keep)       # before rendering: their space first
     src, pct = power()
     m_now = now.hour * 60 + now.minute
     if src == "ac" or a.force:

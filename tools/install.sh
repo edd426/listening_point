@@ -65,7 +65,7 @@ launchctl bootout "gui/$(id -u)/$RENDER" 2>/dev/null || true
 cat > "$ROOT/README.md" <<TXT
 # The Listening Point
 
-A frame for every minute of the real day: the sky over Budapest, the forecast weather, the season.
+A frame for every two minutes of the real day: the sky over Budapest, the forecast weather, the season.
 
 - days/YYYY-MM-DD/HHMM.jpg: the frames, rendered in the background whenever the Mac is awake
   (on power the rest of today and, from 18:00, all of tomorrow; the next few hours when on battery).

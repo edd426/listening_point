@@ -328,7 +328,7 @@ def main():
     print(f"{date}: weather {day.wx.source}; sunrise {day.events.sunrise:.2f} sunset {day.events.sunset:.2f}; "
           f"moon {day.moon_frac[720]:.0%} lit", flush=True)
     # scattered minutes each get their own near-scenery; runs of minutes share keyframes
-    step = 1440 if (a.times or a.hours or a.every > 1 or len(minutes) == 1) else a.step
+    step = 1440 if (a.times or a.hours or a.every > a.step or len(minutes) == 1) else a.step
     runs = chunks(minutes, a.step, a.jobs * 3) if step != 1440 else [[m] for m in minutes]
     paths, failed = [], []
     with ProcessPoolExecutor(a.jobs, initializer=init_worker, initargs=(day, a.scale, a.step if step != 1440 else 1, a.out, a.quality)) as ex:

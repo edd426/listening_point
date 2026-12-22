@@ -32,7 +32,7 @@ class Plan(unittest.TestCase):
     def setUp(self):
         warnings.simplefilter("ignore", ResourceWarning)    # main() holds its lock file until the process ends
 
-    def run_at(self, times, power=("ac", 100), argv=(), ready=True):
+    def run_at(self, times, power=("ac", 100), argv=(), ready=True, mode=None):
         """Run main() with the clock reading each of `times` in turn (the last one from then on); returns
         the render() calls as (date, first minute, last minute, why)."""
         root = tempfile.mkdtemp(prefix="nightly-")
@@ -48,10 +48,13 @@ class Plan(unittest.TestCase):
             return True
 
         quiet = mock.DEFAULT
+        self.cloud = []
         with mock.patch.multiple(nightly, render=render, power=lambda: power, shore_on=lambda: False,
+                                 from_cloud=lambda days, now: self.cloud.append(os.path.basename(days)),
                                  drain_listener=quiet, refresh_shore=quiet, refresh_hourly=quiet,
                                  note_weather=quiet, prune=quiet, log=quiet,
-                                 missing=lambda folder, minutes: [] if ready else list(minutes)):
+                                 missing=lambda folder, minutes: [] if ready else list(minutes)), \
+                mock.patch.object(nightly.cloud, "config", lambda home: mode and {"mode": mode}):
             nightly.main(["--root", root, *argv], clock=clock)
         return calls
 
@@ -95,11 +98,23 @@ class Plan(unittest.TestCase):
         with mock.patch.multiple(nightly, render=lambda *a: order.append("render") or True,
                                  prune=lambda *a: order.append("prune"), power=lambda: ("ac", 100),
                                  shore_on=lambda: False, drain_listener=mock.DEFAULT, refresh_shore=mock.DEFAULT,
-                                 refresh_hourly=mock.DEFAULT, note_weather=mock.DEFAULT, log=mock.DEFAULT):
+                                 refresh_hourly=mock.DEFAULT, note_weather=mock.DEFAULT, log=mock.DEFAULT), \
+                mock.patch.object(nightly.cloud, "config", lambda home: None):
             root = tempfile.mkdtemp(prefix="nightly-")
             self.addCleanup(shutil.rmtree, root, True)
             nightly.main(["--root", root], clock=lambda: at(19))
         self.assertEqual(order, ["prune", "render", "render"])
+
+    def test_with_the_cloud_nothing_is_rendered_here(self):
+        for power in (("ac", 100), ("battery", 20)):
+            self.assertEqual(self.run_at([at(19)], power, ready=False, mode="on"), [])
+            self.assertEqual(self.cloud, ["days"])
+        # both at once, while the two are compared: the cloud's frames stay apart
+        self.assertEqual(len(self.run_at([at(19)], mode="beside")), 2)
+        self.assertEqual(self.cloud, ["cloud-days"])
+        # asked for by hand: rendered here all the same
+        self.assertEqual(len(self.run_at([at(19)], argv=["--force"], mode="on")), 2)
+        self.assertEqual(self.cloud, [])
 
     def test_due(self):
         self.assertEqual(nightly.TOMORROW_FROM, 18)
@@ -112,6 +127,50 @@ class Plan(unittest.TestCase):
             src = f.read()
         self.assertNotIn("refresh_tomorrow", src)
         self.assertNotIn('"evening"', src)
+
+
+class Every(unittest.TestCase):
+    """A frame every EVERY minutes: what is missing, what the renderer is asked for, what the helper shows."""
+
+    def commands(self, have, minutes):
+        root = tempfile.mkdtemp(prefix="nightly-")
+        self.addCleanup(shutil.rmtree, root, True)
+        folder = os.path.join(root, DAY.isoformat())
+        os.makedirs(folder)
+        for m in have:
+            open(os.path.join(folder, f"{m // 60:02d}{m % 60:02d}.jpg"), "w").close()
+        ran = []
+        with mock.patch.object(nightly.shutil, "disk_usage", return_value=mock.Mock(free=nightly.FREE_MIN * 2)), \
+                mock.patch.object(nightly, "log", lambda *a: None), mock.patch.object(nightly, "LOG", os.path.join(root, "log")), \
+                mock.patch.object(nightly, "workers", lambda n: 1), \
+                mock.patch.object(nightly.subprocess, "run", lambda cmd, **k: ran.append(cmd) or mock.Mock(returncode=0)):
+            self.assertTrue(nightly.render(root, DAY, minutes, 1, "test"))
+        return ran
+
+    def test_one_unbroken_run_for_a_whole_day(self):
+        ran = self.commands([], range(1440))
+        self.assertEqual(len(ran), 1)
+        self.assertEqual(ran[0][ran[0].index("--minutes") + 1], "0-1438")
+        self.assertEqual(ran[0][ran[0].index("--every") + 1], str(nightly.EVERY))
+        self.assertNotIn("--lamp", ran[0])
+
+    def test_a_gap_splits_the_run_and_odd_minutes_are_never_missing(self):
+        ran = self.commands([10, 12], range(3, 21))
+        self.assertEqual([c[c.index("--minutes") + 1] for c in ran], ["4-8", "14-20"])
+        self.assertEqual(self.commands(range(0, 1440, 2), range(1440)), [])
+
+    def test_the_helper_shows_the_frames_that_are_made(self):
+        with open(os.path.join(ROOT, "tools", "live_wallpaper.swift")) as f:
+            self.assertIn(f"let every = {nightly.EVERY} ", f.read())
+
+    def test_the_renderer_shares_keyframes_between_such_frames(self):
+        sys.path.insert(0, nightly.PROC)
+        import listening_point as lp
+        runs = lp.chunks(list(range(0, 1440, nightly.EVERY)), 10, 6)
+        self.assertLessEqual(len(runs), 7)
+        self.assertTrue(all(r[0] % 10 == 0 for r in runs))
+        with open(lp.__file__) as f:
+            self.assertIn("a.every > a.step", f.read())
 
 
 class Disk(unittest.TestCase):

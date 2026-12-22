@@ -43,6 +43,16 @@ state and decisions stay in `STATUS.md`; the v3 history stays in `docs/V3-PLAN.m
   anything out at night." (2026-12-05; `intent/night-light/`, `intent/dusk-light/`,
   `intent/sheep-backs/`, `intent/time-slice/`)
 
+- **The heavy work off the laptop** (2026-12-22): "make this project more efficient and ideally take it's
+  heavy processing off the local laptop and onto the cloud so that it doesn't get disrupted and doesn't
+  interrupt things I run on the computer." Without a bill: "I don't actually want to pay $3-7 per month for
+  this." (`intent/cloud-render/`)
+- **Simpler where it can't be seen** (2026-12-22): "simplifying the whole project while trying to sacrifice
+  as little as possible about the beauty". On the look test at his screen's own size: "The comparisons look
+  the same, in other words great. Yes, I'm okay with drawing at real size and also every two minutes." On the
+  lamp: "I honestly don't even notice the different between a lamp lighting and a non-lamp lighting."
+- **The plan for both** (2026-12-22): "yes to the whole plan."
+
 ## What must not change
 
 - **The layout:** tower left of centre, tree, bench, lamp, pier bottom right, island on the horizon.

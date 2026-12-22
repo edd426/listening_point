@@ -286,7 +286,7 @@ def test_the_lamp_lights_the_boat_window_from_dusk_on_a_lit_day():
 
 
 # ------------------------------------------------------- what nightly renders again --
-def test_nightly_renders_again_only_what_the_shore_and_the_lamp_changed():
+def test_nightly_renders_again_only_what_the_shore_changed():
     import nightly
     import shore_sync
     cache, shore = fixture_cache("nightly")
@@ -302,9 +302,8 @@ def test_nightly_renders_again_only_what_the_shore_and_the_lamp_changed():
 
     def kept():
         return [m for m, n in enumerate(names) if os.path.exists(os.path.join(folder, n))]
-    lamp = os.path.join(TMP, "nightly-lamp.json")
-    saved = nightly.SHORE, nightly.LAMP, nightly.LOG, shore_sync.REFERENCE
-    nightly.SHORE, nightly.LAMP, nightly.LOG = cache, lamp, os.path.join(TMP, "nightly.log")
+    saved = nightly.SHORE, nightly.LOG, shore_sync.REFERENCE
+    nightly.SHORE, nightly.LOG = cache, os.path.join(TMP, "nightly.log")
     shore_sync.REFERENCE = S.reference().id     # the set this run tests against, whatever id it was built with
     try:
         # frames made when only the first two objects had landed: the two of that morning show from 05:30
@@ -316,25 +315,21 @@ def test_nightly_renders_again_only_what_the_shore_and_the_lamp_changed():
         frames()
         nightly.refresh_shore(days, date)
         assert len(kept()) == 1440, "nothing changed since"
-        # the lamp lit at 10:00: only the minutes from dusk on (the window follows the scene's lamps)
-        with open(lamp, "w") as f:
-            json.dump({"version": 1, "lit": {"2027-03-19": "2027-03-19T10:00:00+01:00"}}, f)
+        # a record from when the lamp was drawn: its lit time alone makes nothing again
+        rec = dict(shore_sync.day_record(shore.events, None), lamp="2027-03-19T10:00:00+01:00")
+        shore_sync.write_record(os.path.join(folder, "shore.json"), rec)
         nightly.refresh_shore(days, date)
-        gone = sorted(set(range(1440)) - set(kept()))
-        day = Day(date, weather="clear")
-        dusk = next(m for m in range(600, 1440) if day.sun_alt[m] < 3)
-        assert gone == list(range(dusk, 1440)), (gone[:3], dusk)
-        assert 17 * 60 < dusk < 18 * 60 + 30, dusk
+        assert len(kept()) == 1440, "the lamp is not drawn"
         # a shore that is gone (no cache): frames made with it cannot be trusted, so all of the day
         frames()
         nightly.SHORE = os.path.join(TMP, "no-cache")
         nightly.refresh_shore(days, date)
         assert kept() == [], len(kept())
-        assert nightly.shore_args() == ["--lamp", lamp]
+        assert nightly.shore_args() == []
         nightly.SHORE = cache
-        assert nightly.shore_args() == ["--shore", cache, "--lamp", lamp]
+        assert nightly.shore_args() == ["--shore", cache]
     finally:
-        nightly.SHORE, nightly.LAMP, nightly.LOG, shore_sync.REFERENCE = saved
+        nightly.SHORE, nightly.LOG, shore_sync.REFERENCE = saved
 
 
 def main():

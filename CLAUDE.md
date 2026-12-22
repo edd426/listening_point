@@ -7,9 +7,10 @@
   Use `--weather fair` (or `synthetic`) for repeatable previews. Check full-res crops before a final render.
 - Never commit rendered frames, HEICs or the weather cache; attach releases to GitHub.
 - After installing, confirm what is on screen with `tools/capture_wallpaper.sh`, not by reading the wallpaper store.
-- Every renderer writes `HHMM.jpg` (0000-2359) for local-clock minutes, so `tools/` stays shared.
+- Every renderer writes `HHMM.jpg` (0000-2359, every second minute) for local-clock minutes, so `tools/` stays shared.
 - The installed copy (tools/install.sh) runs from ~/Library/Application Support/The Listening Point; re-run
-  `tools/install.sh` after changing the renderer, or the nightly job keeps using the old code.
+  `tools/install.sh` after changing the renderer, or the nightly job keeps using the old code. The cloud draws the
+  days (`cloud/`, `intent/cloud-render/spec.md`): after a push to main has published the image, run `cloud/deploy.sh` too.
 - Spoilers: docs/SPOILERS.md lists the hidden events. Don't describe them in chat or the README.
 - Worktrees go in `.claude/worktrees/<name>` inside this checkout (gitignored), never as sibling folders in
   `~/Documents/Projects` (Evan doesn't want them scattered there). Remove a worktree once its branch is merged.
