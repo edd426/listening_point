@@ -25,6 +25,12 @@ What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
   point at each other, so finished frames piled up until Python's collector ran (`listening_point.let_go` ends
   that; about 0.7 GB now). The hillside's brushwork is drawn once a process (`land.hill_strokes`). Both leave every
   pixel as it was: checked old against new, and the first cloud run against the second (120 of 120 frames).
+  With both: 2026-12-24 whole in 1,159 s, no worker lost, 3.8 GB in all. So a day costs 16 to 19 minutes, by its
+  weather, and a month of the dearer kind about 36,600 of the 43,000 s allowed. **Long summer days will cost more**
+  (a daylight frame takes nearly twice a night one): a run cut short is finished at 17:00, and if a month's free
+  time ran out nothing is charged, but its last days are not drawn and the Mac says so. First lever then: keep
+  freed memory in the job (`MALLOC_MMAP_MAX_=0`, `MALLOC_TRIM_THRESHOLD_` huge), measured 6% faster, not used.
+- **Tests:** all 22 test files passed on GitHub's Linux machines on 2026-12-22 (from a temporary branch; no Mac was free).
 - **Font.** The clock and lintel are drawn in the bundled Gelasio everywhere (`core.FONT`), from midnight of
   2026-12-23. Evan's go on `out/look/font/`, 2026-12-22: "yes, I think so".
 - **The Mac's key runs out on about 2027-12-22** (an app registration's secret, a year). Fetches then fail, and after
