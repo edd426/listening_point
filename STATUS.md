@@ -8,11 +8,12 @@ What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
 - **Lighter drawing** (`intent/lighter-drawing/`), installed 12:52: a frame every two minutes at 2560x1600, quality 85
   (`nightly.EVERY`, `nightly.FRAME`; the helper's `every` must match); the lamp is sent, never drawn.
 - **The cloud** (`intent/cloud-render/spec.md`; `cloud/`, `tools/cloud.py`, `tools/azblob.py`): a Container Apps job
-  in `rg-listening-point-prod` (Sweden Central) draws tomorrow at 16:00 UTC inside the free grant; the Mac fetches it.
-  Deploy with `cloud/deploy.sh` (from the Mac, `az login`); the image is `ghcr.io/edd426/listening_point:<commit>`,
-  published by a push to main. `cloud.json` beside `listener.json` turns it on: `"mode": "beside"` (both draw; the
+  in `rg-listening-point` (North Europe) draws tomorrow at 16:00 UTC inside the free grant; the Mac fetches it.
+  Deploy with `cloud/deploy.sh` (from the Mac, `az login`). The container is Microsoft's stock Python image, which
+  loads our program from storage (`cloud/bootstrap.py`): GitHub refused to create a package for an image of our
+  own (2026-12-22, "denied", cause not found), and this needs no registry. `cloud.json` beside `listener.json` turns it on: `"mode": "beside"` (both draw; the
   cloud's frames go to `cloud-days/`), then `"on"` (the Mac draws nothing).
-- **Changing the renderer now also means the cloud:** push to main, wait for `cloud-image`, run `cloud/deploy.sh`;
+- **Changing the renderer now also means the cloud:** run `cloud/deploy.sh --code`;
   `tools/install.sh` alone changes only what the Mac would draw. `EVERY` and `FRAME` are in both `nightly.py`
   and `render_day.py` (a test compares them).
 - **Font.** The cloud draws the clock and lintel in the bundled Gelasio, the Mac in Georgia, until Evan has seen

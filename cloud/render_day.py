@@ -18,6 +18,7 @@ Storage (containers and blobs):
   shore/cache.tar                the shore the Mac checked (ledger.json, objects/, reference/<id>/)
   state/weather.tar              the forecasts so far: the story reads the weather of the days before
   state/usage-YYYY-MM.json       {"seconds": n}
+  app/app.tar.gz                 this program and its libraries (cloud/deploy.sh; bootstrap.py loads it)
 
 environment: BLOBS (the account's blob URL); optional DAYS=2026-12-23,2026-12-24 (draw these if they are
 not there yet), and JOBS (4).
@@ -33,7 +34,7 @@ import sys
 import tarfile
 import time
 
-T0 = time.monotonic()
+T0 = time.monotonic() - max(0.0, time.time() - float(os.environ.get("STARTED", time.time())))    # bootstrap.py's start
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))

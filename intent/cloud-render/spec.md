@@ -1,6 +1,6 @@
 # Spec: the render in the cloud
 
-1. **A job** (`cloud/`, Azure Container Apps, Sweden Central, `rg-listening-point-prod`) draws tomorrow at 16:00 UTC
+1. **A job** (`cloud/`, Azure Container Apps, North Europe, `rg-listening-point`) draws tomorrow at 16:00 UTC
    on 4 cores and 8 GiB, and sends each hour as a pack as soon as it is whole. "Tomorrow" is the UTC date's; it
    is there before midnight in any time zone from UTC-12 to UTC+7.
 2. **It stays inside the free grant** (180,000 vCPU-seconds, 360,000 GiB-seconds a month per subscription).
@@ -8,7 +8,7 @@
    runs stop at 43,000 seconds (172,000 vCPU-seconds), counted in storage. Nothing else in the subscription
    uses Container Apps; if something ever does, lower `MONTH_MAX`.
 3. **No key in the cloud.** The job reads and writes storage with its own identity. The storage account refuses
-   keys. The image is public and holds only this public repository.
+   keys. The container is a stock Python image; our program is loaded into it from the same private storage.
 4. **The Mac** (`tools/cloud.py`, run by `nightly.py` every 15 minutes) fetches packs it does not hold, the hours
    to come first, and checks each against its sha256 before a frame is replaced. It signs in as an app
    registration that may read `days`, write `shore` and start the job; its secret is in the login Keychain.
