@@ -153,11 +153,13 @@ class Memory(unittest.TestCase):
         lp.init_worker(Day(dt.date(2027, 1, 27), weather="synthetic"), 0.1, 10, None)
         self.addCleanup(lp.W_.clear)
         gc.collect()
+        live = lambda: [fr for fr in gc.get_objects() if isinstance(fr, lp.Frame) and hasattr(fr, "c")]
+        before = live()                     # frames that other tests in this process still hold
         gc.disable()
         self.addCleanup(gc.enable)
         for m in (600, 602, 1300):
             lp.frame_image(m)
-        self.assertEqual([fr.m for fr in gc.get_objects() if isinstance(fr, lp.Frame) and hasattr(fr, "c")], [])
+        self.assertEqual([fr.m for fr in live() if not any(fr is b for b in before)], [])
 
 
 if __name__ == "__main__":
