@@ -1,7 +1,7 @@
 name: cloud-image
 
 # The container that draws a day in the cloud (cloud/). Its tests run on every push that touches it; a push
-# to main also publishes the image as ghcr.io/edd426/listening-point, by commit. Deploying it is a separate
+# to main also publishes the image as ghcr.io/edd426/listening_point, by commit. Deploying it is a separate
 # step, from the laptop (cloud/deploy.sh). The image holds this public repository's code and nothing else.
 
 on:
@@ -22,10 +22,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Build
-        run: docker build -f cloud/Dockerfile -t ghcr.io/edd426/listening-point:${{ github.sha }} .
+        run: docker build -f cloud/Dockerfile -t ghcr.io/edd426/listening_point:${{ github.sha }} .
       - name: It draws a frame, as nobody, with the pinned versions
         run: |
-          docker run --rm ghcr.io/edd426/listening-point:${{ github.sha }} sh -c '
+          docker run --rm ghcr.io/edd426/listening_point:${{ github.sha }} sh -c '
             set -e; id -un; pip freeze
             python renderers/procedural/listening_point.py /tmp/out --date 2026-12-21 --minutes 958-962 --every 2 --scale 0.3 --jobs 2 --weather synthetic
             ls -l /tmp/out; test "$(ls /tmp/out/*.jpg | wc -l)" -eq 3'
@@ -35,4 +35,4 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push ghcr.io/edd426/listening-point:${{ github.sha }}
+          docker push ghcr.io/edd426/listening_point:${{ github.sha }}

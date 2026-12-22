@@ -9,7 +9,7 @@ What Evan wants: `intent.md`. v3 history: `docs/V3-PLAN.md`._
   (`nightly.EVERY`, `nightly.FRAME`; the helper's `every` must match); the lamp is sent, never drawn.
 - **The cloud** (`intent/cloud-render/spec.md`; `cloud/`, `tools/cloud.py`, `tools/azblob.py`): a Container Apps job
   in `rg-listening-point-prod` (Sweden Central) draws tomorrow at 16:00 UTC inside the free grant; the Mac fetches it.
-  Deploy with `cloud/deploy.sh` (from the Mac, `az login`); the image is `ghcr.io/edd426/listening-point:<commit>`,
+  Deploy with `cloud/deploy.sh` (from the Mac, `az login`); the image is `ghcr.io/edd426/listening_point:<commit>`,
   published by a push to main. `cloud.json` beside `listener.json` turns it on: `"mode": "beside"` (both draw; the
   cloud's frames go to `cloud-days/`), then `"on"` (the Mac draws nothing).
 - **Changing the renderer now also means the cloud:** push to main, wait for `cloud-image`, run `cloud/deploy.sh`;

@@ -12,7 +12,7 @@ LOCATION=swedencentral
 APP="Listening Point Mac"
 SERVICE=listening-point-azure
 APPDIR="$HOME/Library/Application Support/The Listening Point"
-IMAGE=${IMAGE:-ghcr.io/edd426/listening-point:$(git rev-parse HEAD)}
+IMAGE=${IMAGE:-ghcr.io/edd426/listening_point:$(git rev-parse HEAD)}
 
 client=$(az ad app list --display-name "$APP" --query "[0].appId" -o tsv)
 if [ -z "$client" ]; then
